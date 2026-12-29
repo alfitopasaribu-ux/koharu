@@ -1,22 +1,42 @@
 import { neon } from "@neondatabase/serverless";
+import { queryKeys, turnKeys } from "../public/context.js";
 
 export function makeMemory(url = process.env.DATABASE_URL) {
   const db = url && neon(url);
   return {
     enabled: Boolean(db),
-    async read(scope) {
+    async read(scope, text = "", previous) {
       if (!db) return [];
-      const turns =
-        await db`SELECT said,reply FROM koharu.memory WHERE scope=${scope}
-        AND created_at > now() - interval '7 days' ORDER BY id DESC LIMIT 6`;
-      return turns.reverse();
+      const keys = queryKeys(text, previous);
+      const first = /\b(awal|pertama|mulanya)\b|最初|初めて/i.test(text);
+      // The entire seven-day archive is searchable. Only selected excerpts
+      // and current dialogue cross the database connection.
+      return db`WITH latest AS (
+        SELECT id FROM koharu.memory WHERE scope=${scope}
+        AND created_at > now() - interval '7 days' ORDER BY id DESC LIMIT 32
+      ), matches AS (
+        SELECT id FROM koharu.memory WHERE scope=${scope}
+        AND created_at > now() - interval '7 days' AND keywords && ${keys}::text[]
+        ORDER BY (kind='update') DESC,id DESC LIMIT 48
+      ), ongoing AS (
+        SELECT id FROM koharu.memory WHERE scope=${scope}
+        AND created_at > now() - interval '7 days' AND kind IN ('open','update')
+        ORDER BY id DESC LIMIT 10
+      ), beginning AS (
+        SELECT id FROM koharu.memory WHERE scope=${scope} AND ${first}::boolean
+        AND created_at > now() - interval '7 days' ORDER BY id ASC LIMIT 2
+      )
+      SELECT said,reply,kind,keywords AS topics FROM koharu.memory WHERE scope=${scope}
+      AND id IN (SELECT id FROM latest UNION SELECT id FROM matches
+      UNION SELECT id FROM ongoing UNION SELECT id FROM beginning) ORDER BY id ASC`;
     },
-    async save(scope, said, reply) {
+    async save(scope, turn) {
       if (!db) return;
+      const { said, reply, kind } = turn;
+      const keys = turnKeys(turn);
       await db.transaction([
-        db`INSERT INTO koharu.memory(scope,said,reply) VALUES (${scope},${said},${reply})`,
-        db`DELETE FROM koharu.memory WHERE scope=${scope} AND id NOT IN
-          (SELECT id FROM koharu.memory WHERE scope=${scope} ORDER BY id DESC LIMIT 6)`,
+        db`INSERT INTO koharu.memory(scope,said,reply,keywords,kind)
+        VALUES (${scope},${said},${reply},${keys}::text[],${kind})`,
         db`DELETE FROM koharu.memory WHERE created_at <= now() - interval '7 days'`,
       ]);
     },
@@ -24,4 +44,13 @@ export function makeMemory(url = process.env.DATABASE_URL) {
       if (db) await db`DELETE FROM koharu.memory WHERE scope=${scope}`;
     },
   };
+}
+
+// Active session takes precedence when a database row is also in RAM.
+export function mergeHistory(saved, session) {
+  const local = new Set(session.map((t) => JSON.stringify([t.said, t.reply])));
+  return [
+    ...saved.filter((t) => !local.has(JSON.stringify([t.said, t.reply]))),
+    ...session,
+  ];
 }

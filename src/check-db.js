@@ -4,13 +4,15 @@ if (process.env.DATABASE_URL) {
   try {
     const db = neon(process.env.DATABASE_URL);
     const [row] = await db`
-      SELECT has_table_privilege(current_user, 'koharu.memory', 'SELECT') as can_read,
+      SELECT (SELECT count(*)=2 FROM information_schema.columns WHERE table_schema='koharu' AND table_name='memory' AND column_name IN ('keywords','kind')) as can_recall,
+             has_table_privilege(current_user, 'koharu.memory', 'SELECT') as can_read,
              has_table_privilege(current_user, 'koharu.memory', 'INSERT') as can_insert,
              has_table_privilege(current_user, 'koharu.memory', 'DELETE') as can_delete,
              has_sequence_privilege(current_user, 'koharu.memory_id_seq', 'USAGE') as can_increment
     `;
     if (
-      !row?.can_read ||
+      !row?.can_recall ||
+      !row.can_read ||
       !row.can_insert ||
       !row.can_delete ||
       !row.can_increment
@@ -18,9 +20,7 @@ if (process.env.DATABASE_URL) {
       throw Error();
     console.log("Koharu database check passed");
   } catch {
-    console.error(
-      "Koharu database unavailable. Check DATABASE_URL, schema and role.",
-    );
+    console.error("Koharu database unavailable. Check DATABASE_URL, schema and role.");
     process.exitCode = 1;
   }
 } else {

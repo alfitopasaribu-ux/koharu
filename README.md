@@ -6,6 +6,16 @@ Koharu menemani satu pemilik di kanal suara Discord. Coba bilang “Aku baru pul
 
 Di studio, pilih **JP** atau **ID** untuk mendengar lima sapaan dalam tiap bahasa. Mode demo mencocokkan pesan dengan rekaman. Mode AI memerlukan kunci Groq. Warna suara jawaban AI bergantung pada mesin suara yang tersedia.
 
+## Menyambung topik
+
+Dalam mode AI, setiap giliran di sesi yang sama tetap bisa dicari selama sesi berjalan. Koharu memilih dialog terbaru, topik lama yang cocok, dan koreksi yang relevan. Saat kamu mengajak melanjutkan obrolan, Koharu juga mencari cerita atau keputusan yang belum selesai. Cerita dalam bahasa Indonesia bisa dilanjutkan dalam bahasa Jepang dan sebaliknya. Pencarian memakai kata kunci dan label dari model sehingga bisa melewatkan detail.
+
+Coba ceritakan “Sidang skripsiku Kamis”, lalu ralat menjadi “Jadinya Jumat”. Setelah membahas hal lain, tanyakan “卒論の発表はいつ？” atau “Sidangku jadi hari apa?”. Gunakan nama atau petunjuk topik bila ada beberapa cerita serupa. Riwayat yang dikirim ke model dibatasi berdasarkan panjang dan relevansi. Daftar pesan yang terlihat di web bisa lebih pendek dari ingatan tab.
+
+Tanpa Neon, menutup sesi atau memuat ulang tab menghapus ingatan lokal. Menjalankan ulang **/dengar** di sesi Discord yang sama mempertahankan topik. Gunakan **/ingat** untuk membaca kembali ingatan Neon dan mulai menyimpan giliran baru selama sesi ini. Di sesi berikutnya aktifkan kembali **/ingat**. Di web, aktifkan pilihan yang setara di Pengaturan. Web dan Discord memakai ruang ingatan terpisah.
+
+Untuk memperbarui versi 2.0, ekstrak versi baru di folder terpisah dan isi konfigurasi di sana. Untuk database pribadi yang belum diperbarui, jalankan ulang `db/schema.sql` sebagai pemilik database agar kolom pencarian tersedia. Jika memakai Koharu tanpa Neon, langkah database tidak diperlukan.
+
 ## Coba dulu di Windows
 
 1. Ekstrak ZIP ke folder baru dan pasang [Node.js](https://nodejs.org/) 24.17 atau lebih baru.
@@ -33,6 +43,7 @@ Kunci disimpan di file lokal `.env` yang diabaikan Git. Jangan membagikannya ata
 | /ngobrol | Membalas teks dengan suara dan terjemahan. Tanpa Groq, memakai demo. |
 | /gaya | Memilih intonasi otomatis, manis, ceria, atau teman tidur. |
 | /ingat | Mengaktifkan ingatan Neon untuk sesi ini jika sudah diatur. |
+| /privat | Mematikan Neon, mikrofon dan ingatan sesi tanpa menghapus teks lama di Neon. |
 | /lupakan | Menghapus ingatan Discord, mematikan penyimpanan dan mikrofon. |
 | /keluar | Menutup sesi dan membuang memori sementara. |
 
@@ -43,7 +54,7 @@ Kunci disimpan di file lokal `.env` yang diabaikan Git. Jangan membagikannya ata
 - Untuk suara Indonesia neural di Discord, pilih Azure Speech saat pengaturan lalu masukkan region dan kunci Azure Speech milikmu. Ini opsional dan bisa dikenai biaya. Teks jawaban dikirim ke Azure bila aktif. Bot memakai Gadis untuk Indonesia dan Nanami untuk Jepang saat VOICEVOX tidak tersedia.
 - Tanpa layanan suara lain, Discord otomatis memakai [eSpeak NG lokal](https://github.com/echogarden-project/espeak-ng-emscripten) untuk kedua bahasa. Bunyinya lebih mekanis. Studio web memakai suara perangkat atau VOICEVOX lokal untuk Jepang. Penyedia suara browser bisa memproses teks atau ucapan.
 - Bot menerima suara hanya dari ID pemilik selama **/dengar**. Bot keluar ketika peserta lain bergabung, pemilik pergi, atau setelah 15 menit tanpa aktivitas. [Penerimaan audio Discord](https://discordjs.dev/docs/packages/voice/main) bergantung pada dukungan platform. Discord mengirim dan menerima paket Opus. Bot mengirim potongan WAV mono 16 kHz ke Groq, maksimal 20 detik per giliran. Aplikasi tidak menulis rekaman percakapan ke disk.
-- Percakapan tetap berada dalam memori sesi secara default. Jika dipilih, Neon menyimpan enam pasang teks terbaru per ruang. Pesan yang lebih lama dari tujuh hari tidak dibaca dan dibersihkan pada penulisan berikutnya. Gunakan **/lupakan** untuk Discord dan **Hapus ingatan Neon** di web untuk segera menghapus masing-masing riwayat. Mengatur ulang tampilan web hanya membersihkan tab.
+- Percakapan tetap berada dalam memori sesi secara default. Jika diaktifkan, Neon menyimpan teks baru, jawaban dan kata kunci topik per ruang, tanpa batas jumlah giliran yang ditetapkan aplikasi. Pesan yang lebih lama dari tujuh hari tidak dibaca dan dibersihkan pada penulisan berikutnya. Gunakan **/lupakan** untuk Discord dan **Hapus ingatan Neon** di web untuk segera menghapus masing-masing riwayat. Mengatur ulang tampilan web hanya membersihkan tab. Matikan pilihan Neon jika ingin berhenti memakai data tersimpan. Instruksi penyimpanan yang sudah dikirim ke server dapat tetap diproses saat suara disela.
 
 ## Pengaturan lanjutan
 

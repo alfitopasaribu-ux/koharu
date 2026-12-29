@@ -56,7 +56,7 @@
 <label for="style">Gaya jawaban AI</label><select id="style"><option value="auto">Ikuti suasana</option><option value="sweet">Manis</option><option value="play">Ceria</option><option value="night">Teman tidur</option></select>
 <label><input type="checkbox" id="autoPlay" checked> Putar jawaban otomatis</label>
 <label><input type="checkbox" id="translate" checked> Tampilkan terjemahan</label>
-<label id="memoryLabel" hidden><input type="checkbox" id="remember"> Ingat 6 pasang teks terakhir di Neon</label>
+<label id="memoryLabel" hidden><input type="checkbox" id="remember"> Sambung topik antar sesi lewat Neon selama 7 hari</label>
 <p id="info"></p>
 <form id="unlock" hidden><input type="password" id="key" placeholder="Kode akses pribadi" aria-label="Kode akses pribadi" autocomplete="off"><button>Aktifkan AI</button></form>
 <button id="lock" hidden>Kembali ke demo</button>
@@ -66,7 +66,7 @@
 <dialog id="guide"><div class="head"><h2>Koharu di Discord</h2><button class="close circle" aria-label="Tutup">×</button></div>
 <p>Jalankan Koharu.cmd di komputer pemilik. Gunakan kanal suara privat di server Discord yang sudah terhubung.</p>
 <ol><li>Gabung ke kanal kosong lalu ketik <b>/masuk</b>. Mikrofon belum diproses.</li><li>Pakai <b>/sapa</b> untuk memilih rekaman atau <b>/ngobrol</b> untuk mengirim teks.</li><li>Ketik <b>/dengar</b> jika setuju mengirim ucapanmu ke Groq. Koharu mengikuti bahasamu. Kamu bisa menyela atau mengunci bahasa lewat <b>/bahasa</b>.</li><li><b>/diam</b> menghentikan audio dan mikrofon. <b>/keluar</b> mengakhiri sesi.</li></ol>
-<p>Bot mendukung VOICEVOX:雨晴はう, Azure Speech opsional, dan eSpeak NG lokal. Ingatan Neon baru aktif saat kamu memilih <b>/ingat</b>. Hapus dengan <b>/lupakan</b>.</p><a href="https://github.com/alfitopasaribu-ux/koharu#readme" target="_blank" rel="noopener noreferrer">Panduan dan unduhan bot Discord ↗</a></dialog>
+<p>Bot mendukung VOICEVOX:雨晴はう, Azure Speech opsional, dan eSpeak NG lokal. Ingatan Neon baru aktif saat kamu memilih <b>/ingat</b>. Ketik <b>/privat</b> untuk mematikan Neon atau <b>/lupakan</b> untuk menghapus ingatan.</p><a href="https://github.com/alfitopasaribu-ux/koharu#readme" target="_blank" rel="noopener noreferrer">Panduan dan unduhan bot Discord ↗</a></dialog>
 <dialog id="consent"><div class="head"><h2>Gunakan mikrofon?</h2><button class="close circle" aria-label="Tutup">×</button></div><p id="micInfo"></p><button id="agree" class="blush">Mulai bicara</button></dialog>
 <dialog id="confirm"><div class="head"><h2>Mulai dari awal?</h2><button class="close circle" aria-label="Tutup">×</button></div><p>Riwayat di tab ini akan dibersihkan. Gunakan Pengaturan untuk menghapus ingatan di Neon secara terpisah.</p><button id="clear" class="blush">Bersihkan obrolan</button></dialog>
 </body></html>

@@ -89,13 +89,15 @@ test("Discord privat • izin, dua giliran, interupsi, peserta ketiga", async (t
     hooks.deregister();
     delete globalThis.__voiceTest;
   });
-  t.mock.method(globalThis, "fetch", async (url) => {
+  let modelMessages;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
     if (url.endsWith("transcriptions"))
       return Response.json(
         ++turns === 1
           ? { text: "Halo Koharu", language: "Indonesian" }
           : { text: "おはよう", language: "Japanese" },
       );
+    modelMessages = JSON.parse(init.body).messages;
     return Response.json({
       choices: [
         {
@@ -115,9 +117,11 @@ test("Discord privat • izin, dua giliran, interupsi, peserta ketiga", async (t
   const emit = async (event, ...args) => {
     for (const fn of client.listeners(event)) await fn(...args);
   };
+  let phrase = "";
   const cmd = (commandName, id = owner) =>
     emit(Events.InteractionCreate, {
       commandName,
+      options: { getString: () => phrase },
       guild,
       guildId,
       user: { id },
@@ -146,6 +150,20 @@ test("Discord privat • izin, dua giliran, interupsi, peserta ketiga", async (t
     assert.equal(plays, before + 1);
     assert.ok(notes.at(-1).includes(lang));
   }
+  for (let i = 0; i < 12; i++) {
+    phrase = "Cerita ke " + i;
+    await cmd("ngobrol");
+  }
+  phrase = "Tadi pertama kali aku bilang apa?";
+  await cmd("ngobrol");
+  assert.ok(modelMessages.some((m) => m.content === "Halo Koharu"));
+  assert.ok(modelMessages.some((m) => m.content === "おはよう"));
+  await cmd("privat");
+  assert.ok(stream.destroyed);
+  phrase = "Mulai lagi";
+  await cmd("ngobrol");
+  assert.equal(modelMessages.length, 2);
+  await cmd("dengar");
   await cmd("diam");
   assert.ok(stream.destroyed);
   await cmd("dengar");

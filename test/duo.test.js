@@ -206,5 +206,5 @@ test("Integrasi API web dengan transkripsi tiruan mengikuti bahasa setiap gilira
     assert.equal(spoken(res.data.answer), answer[lang]);
     history.push({ said: res.data.text, reply: remembered(res.data.answer) });
   }
-  assert.equal(remembered({ language: "id", id: "a".repeat(500) }).length, 180);
+  assert.equal(remembered({ language: "id", id: "a".repeat(420) }).length, 420);
 });

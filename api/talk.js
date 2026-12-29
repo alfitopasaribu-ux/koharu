@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
-import { reply, recognize, remembered } from "../src/groq.js";
+import { reply, recognize } from "../src/groq.js";
 import { createSynth } from "../src/voicevox.js";
-import { makeMemory } from "../src/memory.js";
+import { makeTurn, validHistory } from "../public/context.js";
+import { makeMemory, mergeHistory } from "../src/memory.js";
 
 const synth = createSynth();
 const valid = (a, b) => {
@@ -76,24 +77,34 @@ export default async function handler(req, res) {
       ));
     }
     if (!text || text.length > 600) return send(400, { error: "LENGTH" });
-    let history = Array.isArray(input.history)
-      ? input.history
-          .slice(-6)
-          .filter(
-            (t) =>
-              t &&
-              typeof t.said === "string" &&
-              typeof t.reply === "string" &&
-              t.said.length <= 600 &&
-              t.reply.length <= 180,
-          )
-      : [];
+    if (input.action === "transcribe" && input.audio)
+      return send(200, { text, detected });
+    if (!input.audio && typeof input.detected === "string")
+      detected = input.detected.slice(0, 24);
+    const current = validHistory(
+      Array.isArray(input.history) ? input.history.slice(-100) : [],
+    );
     const memory =
       input.remember === true && process.env.DATABASE_URL ? makeMemory() : null;
-    if (memory) history = await memory.read(scope);
+    let history = current;
+    let offline = input.remember === true && !memory;
+    if (memory) {
+      try {
+        history = mergeHistory(await memory.read(scope, text, current.at(-1)), current);
+      } catch {
+        offline = true;
+      }
+    }
     const answer = await reply(text, history, undefined, mood, detected, input.language);
-    if (memory) await memory.save(scope, text, remembered(answer));
-    return send(200, { text, answer });
+    const turn = makeTurn(text, answer, history.at(-1));
+    if (memory && !offline) {
+      try {
+        await memory.save(scope, turn);
+      } catch {
+        offline = true;
+      }
+    }
+    return send(200, { text, answer, turn, offline });
   } catch (e) {
     const code = ["RATE", "KEY", "GROQ", "FORMAT", "NO_KEY", "NO_HAU"].includes(e.message)
       ? e.message

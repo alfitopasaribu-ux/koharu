@@ -1,3 +1,4 @@
+import { makeTurn, selectContext } from "./context.js";
 import { greetings, demo, clipName } from "./lines.js";
 import { chooseLanguage } from "./language.js";
 import { createCall } from "./call.js";
@@ -277,7 +278,7 @@ function update() {
     );
   $("note").textContent = config.live
     ? "Tekan mikrofon untuk ngobrol. " +
-      ($("remember").checked ? "Ingatan Neon aktif." : "Ingatan Neon nonaktif.")
+      ($("remember").checked ? "Ingatan Neon 7 hari aktif." : "Ingatan di tab ini.")
     : "Demo dengan 10 rekaman. Coba “Aku pulang” atau “ただいま”.";
   $("info").textContent = config.live
     ? "Mode AI aktif. Pesan dan rekaman mikrofon diproses oleh Groq."
@@ -308,7 +309,13 @@ async function loadConfig() {
   }
 }
 $("remember").onchange = () => {
-  history = [];
+  pending?.abort();
+  stopMic(true);
+  stop();
+  if (!$("remember").checked) history = [];
+  $("settingStatus").textContent = $("remember").checked
+    ? "Koharu bisa menyambung topik lama. Teks baru bisa dicari selama 7 hari."
+    : "Ingatan sesi direset. Data sebelumnya tetap ada di Neon sampai dihapus atau kedaluwarsa.";
   update();
 };
 $("unlock").onsubmit = async (e) => {
@@ -338,9 +345,19 @@ $("lock").onclick = () => {
   config.storage = false;
   agreed = false;
   $("remember").checked = false;
+  talkLog.replaceChildren();
+  add(greetings[selectedLang][0]);
   update();
 };
 $("forget").onclick = async () => {
+  pending?.abort();
+  stopMic(true);
+  stop();
+  history = [];
+  $("remember").checked = false;
+  update();
+  talkLog.replaceChildren();
+  add(greetings[selectedLang][0]);
   try {
     const r = await fetch("/api/talk", post({ action: "forget" }));
     if (!r.ok) throw Error();
@@ -369,28 +386,46 @@ async function send(text, record) {
       await new Promise((r) => setTimeout(r, 320));
       answer = demo(text, chooseLanguage(text, "", history, $("language").value));
     } else {
+      // With a long call, transcribe before selecting older references on the
+      // device. This keeps unrelated personal details out of subsequent requests.
+      let detected = "";
+      const signal = AbortSignal.any([job.signal, AbortSignal.timeout(38000)]);
+      if (record && history.length > 48) {
+        const voice = await fetch("/api/talk", {
+          ...post({ action: "transcribe", ...record }),
+          signal,
+        });
+        const transcript = await voice.json();
+        if (!voice.ok) throw Error(transcript.error);
+        if (job.signal.aborted) return;
+        text = transcript.text;
+        detected = transcript.detected;
+      }
+      const { recent, archive } = selectContext(history, text);
+      const selectedHistory = record && !text ? history : [...archive, ...recent];
       const r = await fetch("/api/talk", {
         ...post({
           text,
-          ...record,
-          history,
+          detected,
+          ...(text ? {} : record),
+          history: selectedHistory,
           mood: $("style").value,
           language: $("language").value,
           remember: $("remember").checked,
         }),
-        signal: AbortSignal.any([job.signal, AbortSignal.timeout(38000)]),
+        signal,
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error);
       if (job.signal.aborted) return;
       if (record) talkLog.append(el("div", "mine", data.text));
       answer = data.answer;
-      history = history
-        .concat({
-          said: data.text,
-          reply: [...answer[answer.language || "ja"]].slice(0, 180).join(""),
-        })
-        .slice(-6);
+      history.push(data.turn || makeTurn(data.text, answer, history.at(-1)));
+      if (data.offline) {
+        $("remember").checked = false;
+        update();
+        $("note").textContent = "Neon terputus. Ingatan hanya di tab ini.";
+      }
     }
     if (job.signal.aborted) return;
     status("");

@@ -16,9 +16,10 @@ import {
 } from "@discordjs/voice";
 import { capture, resource } from "./audio.js";
 import { Turn } from "./turn.js";
-import { reply, recognize, remembered, spoken } from "../src/groq.js";
+import { reply, recognize, spoken } from "../src/groq.js";
 import { createVoices } from "./voices.js";
-import { makeMemory } from "../src/memory.js";
+import { makeTurn } from "../public/context.js";
+import { makeMemory, mergeHistory } from "../src/memory.js";
 import { greetings } from "../public/lines.js";
 
 const {
@@ -104,7 +105,11 @@ const commands = [
         }).map(([value, name]) => ({ name, value })),
       ),
   ),
-  command("ingat", "Izinkan enam percakapan terakhir disimpan di Neon selama sesi ini."),
+  command("ingat", "Cari topik lama dan simpan teks baru di Neon selama 7 hari."),
+  command(
+    "privat",
+    "Matikan Neon dan bersihkan ingatan sesi. Data Neon sebelumnya tetap tersimpan.",
+  ),
   command("lupakan", "Hapus ingatan dan matikan penyimpanan ke Neon"),
   command("keluar", "Akhiri sesi dan keluarkan Koharu dari kanal suara"),
 ];
@@ -157,8 +162,26 @@ async function perform(s, { text, audio, cue, notify }) {
       if (audio) ({ text, detected } = await recognize(audio, signal));
       if (!cue && !text) return;
       signal.throwIfAborted();
+      let history = s.history;
+      const persist = s.remember;
+      let warning = "";
+      if (!cue && persist) {
+        try {
+          await s.write;
+          signal.throwIfAborted();
+          const old = await db.read(scope, text, s.history.at(-1));
+          history = mergeHistory(old, s.history);
+        } catch {
+          signal.throwIfAborted();
+          s.remember = false;
+          warning = " • Neon terputus, ingatan hanya di sesi ini";
+        }
+      }
+      signal.throwIfAborted();
       const answer =
-        cue || (await reply(text, s.history, signal, s.mood, detected, s.language));
+        cue || (await reply(text, history, signal, s.mood, detected, s.language));
+      const turn = !answer.clip ? makeTurn(text, answer, history.at(-1)) : null;
+      const result = { answer, turn, persist: persist && s.remember, warning };
       signal.throwIfAborted();
       try {
         const voice = await synth.render(
@@ -166,21 +189,22 @@ async function perform(s, { text, audio, cue, notify }) {
           s.mood === "auto" ? answer.mood : s.mood,
           signal,
         );
-        return { answer, ...voice };
+        return { ...result, ...voice };
       } catch {
         signal.throwIfAborted();
         return {
-          answer,
+          ...result,
           pcm: null,
           source: "Teks saja • periksa suara lewat npm run check",
         };
       }
     },
-    async ({ answer, pcm, source }, signal) => {
+    async ({ answer, turn, persist, warning, pcm, source }, signal) => {
       if (s !== session || !isAlone(s)) return;
       if (pcm) s.player.play(resource(pcm));
       s.lastLanguage = answer.language;
-      const note = (answer.language === "id" ? "Indonesia" : "日本語") + " • " + source;
+      const note =
+        (answer.language === "id" ? "Indonesia" : "日本語") + " • " + source + warning;
       const caption =
         spoken(answer) +
         "\n" +
@@ -190,10 +214,10 @@ async function perform(s, { text, audio, cue, notify }) {
       if (notify) await notify(caption);
       else sendCaption(s, "Mikrofon aktif • /diam untuk berhenti\n" + caption);
       if (signal.aborted || !text || answer.clip) return;
-      s.history = s.history.concat({ said: text, reply: remembered(answer) }).slice(-6);
-      if (s.remember) {
+      s.history.push(turn);
+      if (persist && s.remember) {
         s.write = s.write
-          .then(() => db.save(scope, text, remembered(answer)))
+          .then(() => db.save(scope, turn))
           .catch(() => {
             s.remember = false;
             sendCaption(s, "Neon gagal menyimpan. Ingatan daring dimatikan.");
@@ -328,6 +352,18 @@ client.on(Events.InteractionCreate, async (i) => {
       }
       return await respond("Mikrofon dan pemutaran dimatikan.");
     }
+    if (cmd === "privat") {
+      if (s) {
+        sendCaption(s, "Mikrofon nonaktif.");
+        silence(s);
+        s.remember = false;
+        s.history = [];
+        await s.write;
+      }
+      return await respond(
+        "Sesi baru tanpa Neon. Gunakan /dengar untuk bicara lagi. /lupakan untuk menghapus data tersimpan.",
+      );
+    }
     if (cmd === "lupakan") {
       if (s) {
         sendCaption(s, "Mikrofon nonaktif.");
@@ -399,11 +435,9 @@ client.on(Events.InteractionCreate, async (i) => {
           return await respond(
             "DATABASE_URL belum diatur. Percakapan hanya di memori sementara.",
           );
-        await s.write;
-        s.history = await db.read(scope);
         s.remember = true;
         await respond(
-          "Ingatan aktif untuk sesi ini. Maksimal 6 pasang teks. /lupakan untuk menghapusnya.",
+          "Ingatan aktif. Teks baru bisa dicari selama 7 hari. Gunakan /privat untuk sesi tanpa Neon atau /lupakan untuk menghapusnya.",
         );
         break;
       case "dengar":

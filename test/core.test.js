@@ -5,22 +5,13 @@ import { once } from "node:events";
 import { demo, cues } from "../public/lines.js";
 import { reply, parseReply, transcribe } from "../src/groq.js";
 import { createSynth } from "../src/voicevox.js";
-import {
-  fromWav,
-  clip,
-  opusFrames,
-  wav16,
-  capture,
-  resource,
-} from "../bot/audio.js";
+import { fromWav, clip, opusFrames, wav16, capture, resource } from "../bot/audio.js";
 import { Turn } from "../bot/turn.js";
 import handler from "../api/talk.js";
 
 test("Demo menangani sapaan Indonesia dan Jepang", () => {
   assert.deepEqual(
-    ["Aku pulang", "Hai", "Capek", "Lulus!", "おやすみ"].map(
-      (t) => demo(t).clip,
-    ),
+    ["Aku pulang", "Hai", "Capek", "Lulus!", "おやすみ"].map((t) => demo(t).clip),
     [1, 2, 3, 4, 5],
   );
 });
@@ -111,8 +102,7 @@ test("Kontrak VOICEVOX memilih ID suara dan memakai preset malam", async (t) => 
         { name: "雨晴はう", styles: [{ name: "ノーマル", id: 456 }] },
       ]);
     assert.equal(uri.searchParams.get("speaker"), "456");
-    if (uri.pathname === "/audio_query")
-      return Response.json({ accent_phrases: [] });
+    if (uri.pathname === "/audio_query") return Response.json({ accent_phrases: [] });
     const query = JSON.parse(init.body);
     assert.equal(query.outputSamplingRate, 48000);
     assert.equal(query.outputStereo, true);
@@ -136,7 +126,7 @@ test("Groq menolak hasil tidak valid dan membatasi konteks", async (t) => {
       });
     }
     const json = JSON.parse(init.body);
-    assert.equal(json.messages.length, 14);
+    assert.equal(json.messages.length, 22);
     return Response.json({
       choices: [
         {
@@ -171,19 +161,13 @@ test("Rute publik tidak membuka Groq, Neon, atau konfigurasi rahasia", async (t)
   await handler({ method: "GET", headers: {} }, res);
   assert.equal(JSON.parse(res.body).live, false);
   assert.ok(!res.body.includes("sentinel"));
-  await handler(
-    { method: "POST", body: { action: "forget" }, headers: {} },
-    res,
-  );
+  await handler({ method: "POST", body: { action: "forget" }, headers: {} }, res);
   assert.equal(res.statusCode, 401);
   const headers = {
     "content-type": "application/json",
     authorization: "Bearer " + process.env.KOHARU_ACCESS,
   };
-  await handler(
-    { method: "POST", body: { text: "a".repeat(601) }, headers },
-    res,
-  );
+  await handler({ method: "POST", body: { text: "a".repeat(601) }, headers }, res);
   assert.equal(res.statusCode, 400);
   await handler({ method: "GET", headers }, res);
   assert.equal(JSON.parse(res.body).live, true);
