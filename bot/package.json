@@ -1,0 +1,13 @@
+{
+  "name": "koharu-discord",
+  "private": true,
+  "type": "module",
+  "version": "2.0.0",
+  "dependencies": {
+    "@discordjs/voice": "0.19.2",
+    "@echogarden/espeak-ng-emscripten": "0.3.5",
+    "discord.js": "14.29.0",
+    "mpg123-decoder": "1.0.3",
+    "opusscript": "0.1.1"
+  }
+}

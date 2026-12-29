@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#141328">
+<title>Koharu · Teman bicara Jepang dan Indonesia</title>
+<link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+ <symbol id="gear" viewBox="0 0 24 24"><path d="m9.5 3 .6-1h3.8l.8 2.4 2 .9 2.5-.8 2.1 3.3-1.8 2.1v3.8l1.8 2.1-2.1 3.4-2.6-.7-2 1-.7 2.2h-3.8l-.8-2.3-2-.9-2.4.7-2.2-3.4 1.8-2.1V10L2.7 7.8l2.2-3.3 2.4.8 2-.9Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+ <symbol id="discord" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="M5 4.7q2.2-1 4.3-1.2l.6 1.4a17 17 0 0 1 4.3 0l.6-1.4Q17 3.7 19 4.7q3.6 5.3 3.6 12.4a16 16 0 0 1-5.6 3.2l-1.4-2a8 8 0 0 0 2.5-1.3l-.6-.5q-5.4 2.7-11 0L6 17a9 9 0 0 0 2.4 1.3l-1.4 2a17 17 0 0 1-5.6-3.2Q1.4 10 5 4.7ZM8.3 10a2 2.5 0 1 0 .01 0m7.4 0a2 2.5 0 1 0 .01 0"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5 20 12 7 19.5Z"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="prev" viewBox="0 0 24 24"><path fill="currentColor" d="M18 5 8 12l10 7z"/><path d="M5 5v14"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5 16 12 6 19z"/><path d="M19 5v14"/></symbol>
+ <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2.2" width="7" height="12.2" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></symbol>
+ <symbol id="send" viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-8-8-3zm8 3 10-10"/></symbol>
+ <symbol id="speaker" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Zm12-1q4 4 0 8m3-11q6 7 0 14"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-12.4 8.3L3 21l1.3-5a9 9 0 1 1 16.7-4.5Z"/><path d="M8 10h8m-8 4h5"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+ <symbol id="stars" viewBox="0 0 24 24"><path d="M10 4q0 8 8 9-8 1-8 9-1-8-8-9 7-1 8-9M18 1q0 4 4 5-4 0-4 4 0-4-4-4 4-1 4-5Z"/></symbol>
+</svg>
+<header><div class="brand"><img src="/icon.svg" width="36" height="36" alt="">Koharu <span lang="ja">こはる</span></div>
+<nav><button data-open="guide"><svg><use href="#discord"/></svg>Discord</button><button data-open="settings" class="circle" aria-label="Pengaturan"><svg><use href="#gear"/></svg></button></nav></header>
+<main>
+<section class="portrait" aria-label="Pemutar sapaan Koharu">
+  <img id="portrait" src="/koharu.webp" alt="Koharu memakai headphone merah muda di dekat jendela malam">
+  <div class="shine"></div>
+  <div class="tag"><i></i><span id="now">Sapaan Jepang</span></div>
+  <div id="languages" role="group" aria-label="Bahasa sapaan"><button id="jaBtn" aria-label="Sapaan Jepang" aria-pressed="true">JP</button><button id="idBtn" aria-label="Sapaan Indonesia" aria-pressed="false">ID</button></div>
+  <div class="player">
+    <div class="counter"><span id="count">01</span> / 05</div>
+    <h1 id="title">Selamat pulang</h1>
+    <div class="rail"><button id="prevBtn" class="skip" aria-label="Sapaan sebelumnya"><svg><use href="#prev"/></svg></button>
+    <button id="playBtn" class="circle blush" aria-label="Putar sapaan"><svg><use href="#play"/></svg></button>
+    <button id="nextBtn" class="skip" aria-label="Sapaan berikutnya"><svg><use href="#next"/></svg></button>
+    <div id="bars" aria-hidden="true"></div><time id="dur">0:04</time></div>
+  </div>
+</section>
+<section class="chat" aria-label="Obrolan dengan Koharu">
+  <div class="chatTitle"><svg><use href="#chat"/></svg><h2>Obrolan</h2><span id="mode">Demo</span><button class="circle quiet" id="resetBtn" aria-label="Mulai ulang obrolan"><svg><use href="#reset"/></svg></button></div>
+  <div id="log" role="log" aria-live="polite"></div>
+  <div class="compose">
+    <div id="status" role="status"></div>
+    <div id="callPanel" hidden><span id="callState" role="status"></span><button id="hangup">Akhiri</button></div>
+    <div id="ideas"><small><svg><use href="#stars"/></svg> Coba katakan</small><div id="chips"></div></div>
+    <form id="talk"><button id="micBtn" type="button" class="circle" aria-label="Bicara"><svg><use href="#mic"/></svg></button><input autocomplete="off" id="text" maxlength="600" placeholder="Tulis pesan untuk Koharu…" aria-label="Pesan"><button class="circle blush" type="submit" aria-label="Kirim pesan"><svg><use href="#send"/></svg></button></form>
+    <p id="note">Demo dengan 10 rekaman. Coba “Aku pulang” atau “ただいま”.</p>
+  </div>
+</section></main>
+<footer><div>Suara sintetis <span>·</span> 日本語 &amp; Indonesia</div><button data-open="settings" id="voiceLabel"><svg><use href="#speaker"/></svg> Pengaturan suara</button></footer>
+<dialog id="settings"><div class="head"><h2>Pengaturan</h2><button class="close circle" aria-label="Tutup">×</button></div>
+<label for="vol">Volume <output id="volTxt">85%</output></label><input type="range" id="vol" min="0" max="100" value="85">
+<label for="speed">Kecepatan <output id="spdTxt">1.00×</output></label><input type="range" id="speed" min="80" max="120" value="100">
+<label for="language">Bahasa balasan</label><select id="language"><option value="auto">Ikuti bahasa setiap pesan</option><option value="id">Indonesia</option><option value="ja">日本語</option></select>
+<label for="style">Gaya jawaban AI</label><select id="style"><option value="auto">Ikuti suasana</option><option value="sweet">Manis</option><option value="play">Ceria</option><option value="night">Teman tidur</option></select>
+<label><input type="checkbox" id="autoPlay" checked> Putar jawaban otomatis</label>
+<label><input type="checkbox" id="translate" checked> Tampilkan terjemahan</label>
+<label id="memoryLabel" hidden><input type="checkbox" id="remember"> Ingat 6 pasang teks terakhir di Neon</label>
+<p id="info"></p>
+<form id="unlock" hidden><input type="password" id="key" placeholder="Kode akses pribadi" aria-label="Kode akses pribadi" autocomplete="off"><button>Aktifkan AI</button></form>
+<button id="lock" hidden>Kembali ke demo</button>
+<button id="forget" hidden>Hapus ingatan Neon</button>
+<p id="settingStatus" role="status"></p>
+<p>Sapaan memakai rekaman orisinal Koharu. Mode AI memakai suara Indonesia dan Jepang perangkat atau VOICEVOX:雨晴はう untuk bahasa Jepang di server lokal.</p></dialog>
+<dialog id="guide"><div class="head"><h2>Koharu di Discord</h2><button class="close circle" aria-label="Tutup">×</button></div>
+<p>Jalankan Koharu.cmd di komputer pemilik. Gunakan kanal suara privat di server Discord yang sudah terhubung.</p>
+<ol><li>Gabung ke kanal kosong lalu ketik <b>/masuk</b>. Mikrofon belum diproses.</li><li>Pakai <b>/sapa</b> untuk memilih rekaman atau <b>/ngobrol</b> untuk mengirim teks.</li><li>Ketik <b>/dengar</b> jika setuju mengirim ucapanmu ke Groq. Koharu mengikuti bahasamu. Kamu bisa menyela atau mengunci bahasa lewat <b>/bahasa</b>.</li><li><b>/diam</b> menghentikan audio dan mikrofon. <b>/keluar</b> mengakhiri sesi.</li></ol>
+<p>Bot mendukung VOICEVOX:雨晴はう, Azure Speech opsional, dan eSpeak NG lokal. Ingatan Neon baru aktif saat kamu memilih <b>/ingat</b>. Hapus dengan <b>/lupakan</b>.</p><a href="https://github.com/alfitopasaribu-ux/koharu#readme" target="_blank" rel="noopener noreferrer">Panduan dan unduhan bot Discord ↗</a></dialog>
+<dialog id="consent"><div class="head"><h2>Gunakan mikrofon?</h2><button class="close circle" aria-label="Tutup">×</button></div><p id="micInfo"></p><button id="agree" class="blush">Mulai bicara</button></dialog>
+<dialog id="confirm"><div class="head"><h2>Mulai dari awal?</h2><button class="close circle" aria-label="Tutup">×</button></div><p>Riwayat di tab ini akan dibersihkan. Gunakan Pengaturan untuk menghapus ingatan di Neon secara terpisah.</p><button id="clear" class="blush">Bersihkan obrolan</button></dialog>
+</body></html>

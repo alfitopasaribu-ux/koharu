@@ -1,0 +1,8 @@
+.env*
+.git
+bot
+test
+scripts
+db
+README.md
+*.cmd

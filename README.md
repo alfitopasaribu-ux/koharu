@@ -1,0 +1,69 @@
+# Koharu こはる
+
+[Studio suara](https://koharu-voice-nine.vercel.app) · [Unduh ZIP](https://github.com/alfitopasaribu-ux/koharu/archive/refs/heads/main.zip)
+
+Koharu menemani satu pemilik di kanal suara Discord. Coba bilang “Aku baru pulang”, lalu “今日はどうだった？” di giliran berikutnya. Koharu memilih bahasa Indonesia atau Jepang untuk setiap jawaban dan menampilkan terjemahannya. Kamu bisa menyela saat Koharu bicara.
+
+Di studio, pilih **JP** atau **ID** untuk mendengar lima sapaan dalam tiap bahasa. Mode demo mencocokkan pesan dengan rekaman. Mode AI memerlukan kunci Groq. Warna suara jawaban AI bergantung pada mesin suara yang tersedia.
+
+## Coba dulu di Windows
+
+1. Ekstrak ZIP ke folder baru dan pasang [Node.js](https://nodejs.org/) 24.17 atau lebih baru.
+2. Untuk mencoba percakapan AI tanpa Discord, klik dua kali **Studio.cmd**. Masukkan [kunci Groq](https://console.groq.com/keys) khusus Koharu di terminal. Ketikan disembunyikan. Buka [studio lokal](http://127.0.0.1:3100). Biarkan terminal menyala.
+3. Klik mikrofon, baca pemberitahuan dan beri izin. Ucapkan satu kalimat, lalu beri jeda sekitar 0,8 detik. Kamu bisa langsung menjawab lagi. Gunakan headset agar balasan tidak ikut tertangkap.
+4. Tekan **Akhiri** untuk mematikan mikrofon. Studio juga mengakhiri panggilan jika tab disembunyikan atau setelah 15 menit. Gunakan browser modern yang mendukung AudioWorklet dan suara sistem Indonesia serta Jepang.
+
+Kunci disimpan di file lokal `.env` yang diabaikan Git. Jangan membagikannya atau memasukkan kunci API di halaman web. Cabut dan ganti kunci yang pernah terpapar.
+
+## Aktifkan Discord
+
+1. Buat aplikasi khusus Koharu di [Discord Developer Portal](https://discord.com/developers/applications). Di menu **Bot**, ambil token **bot** untuk aplikasi ini. Token akun pengguna tidak diperlukan. Koharu menggunakan intent standar Guilds dan GuildVoiceStates.
+2. Aktifkan **Developer Mode** di Discord lewat User Settings → Advanced. Salin **Copy Server ID** dari menu server dan **Copy User ID** dari menu profil sendiri.
+3. Klik dua kali **Koharu.cmd**. Masukkan token bot di terminal. Buka tautan undangan yang muncul dan pilih servermu. Cukup izinkan View Channel, Connect dan Speak. Kembali ke terminal dan masukkan kedua ID sesuai label. Gunakan Enter untuk mempertahankan kunci Groq jika sudah disimpan. Neon dan Azure opsional.
+4. Setelah “Koharu siap”, masuk ke kanal suara privat yang kosong. Ketik **/masuk**, lalu **/dengar** satu kali. Berbicaralah secara bergantian. Bot berhenti mendengarkan setelah 14 menit agar indikator dan teks privat Discord tidak kedaluwarsa. Ketik **/dengar** lagi untuk melanjutkan.
+5. Biarkan proses bot dan koneksi internet aktif. Untuk menjalankan sepanjang waktu, gunakan komputer atau server yang selalu menyala. Vercel melayani web dan API, sedangkan proses Discord menjaga koneksi suaranya sendiri.
+
+| Perintah | Fungsi |
+| --- | --- |
+| /masuk | Bergabung dan menyapa tanpa memproses mikrofon. |
+| /dengar | Memulai sesi suara dan mengirim ucapan pemilik ke Groq. |
+| /diam | Mematikan pendengaran dan menghentikan suara. |
+| /bahasa | Mengikuti setiap giliran atau mengunci Indonesia maupun Jepang. |
+| /sapa | Memutar salah satu dari lima sapaan sesuai bahasa yang dipilih atau bahasa terakhir. |
+| /ngobrol | Membalas teks dengan suara dan terjemahan. Tanpa Groq, memakai demo. |
+| /gaya | Memilih intonasi otomatis, manis, ceria, atau teman tidur. |
+| /ingat | Mengaktifkan ingatan Neon untuk sesi ini jika sudah diatur. |
+| /lupakan | Menghapus ingatan Discord, mematikan penyimpanan dan mikrofon. |
+| /keluar | Menutup sesi dan membuang memori sementara. |
+
+## Suara dan privasi
+
+- Sepuluh rekaman sintetis orisinal menggunakan satu profil Koharu. Untuk jawaban baru, Groq Whisper mentranskripsikan ucapan dan model percakapan Groq menyusun jawaban dwibahasa. Bahasa yang terbaca bisa keliru pada kata pendek, romaji, atau kalimat campuran. Gunakan **/bahasa** atau pengaturan studio bila perlu.
+- Untuk bahasa Jepang yang lebih ekspresif, jalankan [VOICEVOX](https://voicevox.hiroshiba.jp/) dengan suara **VOICEVOX:雨晴はう** di laptop yang sama. Ikuti [ketentuan VOICEVOX](https://voicevox.hiroshiba.jp/term/) dan [ketentuan Amehare Hau](https://amehau.com/rules/amehare-hau-rule). Pertahankan kredit jika membagikan keluarannya.
+- Untuk suara Indonesia neural di Discord, pilih Azure Speech saat pengaturan lalu masukkan region dan kunci Azure Speech milikmu. Ini opsional dan bisa dikenai biaya. Teks jawaban dikirim ke Azure bila aktif. Bot memakai Gadis untuk Indonesia dan Nanami untuk Jepang saat VOICEVOX tidak tersedia.
+- Tanpa layanan suara lain, Discord otomatis memakai [eSpeak NG lokal](https://github.com/echogarden-project/espeak-ng-emscripten) untuk kedua bahasa. Bunyinya lebih mekanis. Studio web memakai suara perangkat atau VOICEVOX lokal untuk Jepang. Penyedia suara browser bisa memproses teks atau ucapan.
+- Bot menerima suara hanya dari ID pemilik selama **/dengar**. Bot keluar ketika peserta lain bergabung, pemilik pergi, atau setelah 15 menit tanpa aktivitas. [Penerimaan audio Discord](https://discordjs.dev/docs/packages/voice/main) bergantung pada dukungan platform. Discord mengirim dan menerima paket Opus. Bot mengirim potongan WAV mono 16 kHz ke Groq, maksimal 20 detik per giliran. Aplikasi tidak menulis rekaman percakapan ke disk.
+- Percakapan tetap berada dalam memori sesi secara default. Jika dipilih, Neon menyimpan enam pasang teks terbaru per ruang. Pesan yang lebih lama dari tujuh hari tidak dibaca dan dibersihkan pada penulisan berikutnya. Gunakan **/lupakan** untuk Discord dan **Hapus ingatan Neon** di web untuk segera menghapus masing-masing riwayat. Mengatur ulang tampilan web hanya membersihkan tab.
+
+## Pengaturan lanjutan
+
+Di PowerShell atau terminal Linux dan macOS, jalankan dari folder proyek.
+
+```sh
+npm ci --ignore-scripts
+npm ci --prefix bot --ignore-scripts
+npm run setup
+npm run check
+npm test
+npm run bot
+```
+
+Untuk studio saja, jalankan `npm ci --ignore-scripts`, `node scripts/setup.js --web`, dan `npm start`. Jangan buka port 3100 atau 50021 ke internet. Perbarui kredensial dengan `npm run setup` dan mulai ulang. Untuk menghapus nilai lama, edit `.env` langsung di komputer sendiri. Di server tanpa interaksi, gunakan variabel lingkungan sesuai `.env.example`. Jangan menyalin kredensial ke source code.
+
+Jika perintah tidak muncul, cek keanggotaan bot di server dan cakupan undangan bot serta applications.commands. Jika balasan berupa teks saja, periksa keluaran `npm run check`, pilihan suara dan izin Speak. Gunakan `VOICEVOX_ENABLED=true` agar diagnostik menguji VOICEVOX. Setel ke `false` untuk melewatinya. Tes otomatis memakai simulasi Discord, Groq, Azure dan VOICEVOX serta pengodean audio lokal. Uji panggilan nyata tetap perlu dilakukan setelah bot terhubung.
+
+## Vercel dan Neon
+
+Untuk API web privat, isi **GROQ_API_KEY** dan **KOHARU_ACCESS** di Vercel sebagai Sensitive untuk Production. Gunakan kode pribadi acak tersendiri minimal 16 karakter. Deploy ulang dan masukkan kode pribadi di Pengaturan studio. Siapa pun yang mengetahui kode bisa memakai kuota dan ingatan web yang sama. Pengunjung tanpa kode mendapatkan demo. Jangan menyimpan token Discord di web.
+
+Untuk instalasi baru, jalankan `db/schema.sql` di database PostgreSQL kosong khusus Koharu dan berikan akses aplikasi ke skema koharu, tabel memory dan sequence untuk ID. Simpan URL koneksi Neon dengan TLS untuk role aplikasi sebagai **DATABASE_URL** hanya pada layanan yang memerlukan ingatan. Web dan Discord memiliki ruang ingatan terpisah. Pemeriksaan build menguji izin tabel tanpa mencetak alamat koneksi.
