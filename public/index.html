@@ -38,17 +38,32 @@
   </div>
 </section>
 <section class="chat" aria-label="Obrolan dengan Koharu">
-  <div class="chatTitle"><svg><use href="#chat"/></svg><h2>Obrolan</h2><span id="mode">Demo</span><button class="circle quiet" id="resetBtn" aria-label="Mulai ulang obrolan"><svg><use href="#reset"/></svg></button></div>
+  <div class="chatTitle"><svg><use href="#chat"/></svg><h2>Obrolan</h2><span id="mode">Demo</span><button id="connect" type="button">Aktifkan AI</button><button class="circle quiet" id="resetBtn" aria-label="Mulai ulang obrolan"><svg><use href="#reset"/></svg></button></div>
   <div id="log" role="log" aria-live="polite"></div>
   <div class="compose">
     <div id="status" role="status"></div>
     <div id="callPanel" hidden><span id="callState" role="status"></span><button id="hangup">Akhiri</button></div>
-    <div id="ideas"><small><svg><use href="#stars"/></svg> Coba katakan</small><div id="chips"></div></div>
+    <div id="ideas"><small id="suggestion"><svg><use href="#stars"/></svg> Contoh rekaman</small><div id="chips"></div></div>
     <form id="talk"><button id="micBtn" type="button" class="circle" aria-label="Bicara"><svg><use href="#mic"/></svg></button><input autocomplete="off" id="text" maxlength="600" placeholder="Tulis pesan untuk Koharu…" aria-label="Pesan"><button class="circle blush" type="submit" aria-label="Kirim pesan"><svg><use href="#send"/></svg></button></form>
-    <p id="note">Demo dengan 10 rekaman. Coba “Aku pulang” atau “ただいま”.</p>
+    <p id="note">Pilih contoh atau aktifkan AI untuk mengobrol bebas.</p>
   </div>
 </section></main>
 <footer><div>Suara sintetis <span>·</span> 日本語 &amp; Indonesia</div><button data-open="settings" id="voiceLabel"><svg><use href="#speaker"/></svg> Pengaturan suara</button></footer>
+<dialog id="session" aria-labelledby="sessionTitle">
+  <div class="head"><h2 id="sessionTitle">Ngobrol dengan Koharu</h2><button type="button" class="close circle" aria-label="Tutup">×</button></div>
+  <p>Aktifkan suara dan chat bebas di tab ini. Secara default, pesan dan ucapanmu dikirim langsung ke Groq.</p>
+  <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="getKey">Buat kunci baru di Groq</a>
+  <form id="personal" autocomplete="off" method="dialog">
+    <label for="personalKey">Kunci Groq pribadi</label>
+    <input id="personalKey" type="password" placeholder="Tempel kunci di sini" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" required maxlength="256">
+    <label id="routeChoice"><input type="checkbox" id="viaServer"> Lewat server Koharu jika koneksi langsung gagal</label>
+    <p id="viaNotice" hidden>Kunci dan isi obrolan akan melewati server Koharu di Vercel untuk diteruskan ke Groq selama sesi ini. Aplikasi tidak menyimpan kunci di server.</p>
+    <div id="connectStatus" role="status" aria-live="polite"></div>
+    <button id="validate" type="submit" class="blush">Hubungkan Groq</button>
+  </form>
+  <p class="details">Gunakan perangkat pribadi. Tab melepas kunci saat kamu memutuskan sesi atau memuat ulang. Sesi ini memakai kuota Groq milikmu dan tidak terhubung ke Neon.</p>
+  <button id="ownerLink" type="button" hidden>Pakai kode pemilik</button>
+</dialog>
 <dialog id="settings"><div class="head"><h2>Pengaturan</h2><button class="close circle" aria-label="Tutup">×</button></div>
 <label for="vol">Volume <output id="volTxt">85%</output></label><input type="range" id="vol" min="0" max="100" value="85">
 <label for="speed">Kecepatan <output id="spdTxt">1.00×</output></label><input type="range" id="speed" min="80" max="120" value="100">
@@ -59,7 +74,7 @@
 <label id="memoryLabel" hidden><input type="checkbox" id="remember"> Sambung topik antar sesi lewat Neon selama 7 hari</label>
 <p id="info"></p>
 <form id="unlock" hidden><input type="password" id="key" placeholder="Kode akses pribadi" aria-label="Kode akses pribadi" autocomplete="off"><button>Aktifkan AI</button></form>
-<button id="lock" hidden>Kembali ke demo</button>
+<button id="lock" hidden>Putuskan AI dan hapus sesi</button>
 <button id="forget" hidden>Hapus ingatan Neon</button>
 <p id="settingStatus" role="status"></p>
 <p>Sapaan memakai rekaman orisinal Koharu. Mode AI memakai suara Indonesia dan Jepang perangkat atau VOICEVOX:雨晴はう untuk bahasa Jepang di server lokal.</p></dialog>

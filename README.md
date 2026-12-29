@@ -2,9 +2,19 @@
 
 [Studio suara](https://koharu-voice-nine.vercel.app) · [Unduh ZIP](https://github.com/alfitopasaribu-ux/koharu/archive/refs/heads/main.zip)
 
-Koharu menemani satu pemilik di kanal suara Discord. Coba bilang “Aku baru pulang”, lalu “今日はどうだった？” di giliran berikutnya. Koharu memilih bahasa Indonesia atau Jepang untuk setiap jawaban dan menampilkan terjemahannya. Kamu bisa menyela saat Koharu bicara.
+Koharu bisa diajak ngobrol lewat browser atau menemani satu pemilik di kanal suara Discord. Coba bilang “Aku baru pulang”, lalu “今日はどうだった？” di giliran berikutnya. Koharu memilih bahasa Indonesia atau Jepang untuk setiap jawaban dan menampilkan terjemahannya. Kamu bisa menyela saat Koharu bicara.
 
-Di studio, pilih **JP** atau **ID** untuk mendengar lima sapaan dalam tiap bahasa. Mode demo mencocokkan pesan dengan rekaman. Mode AI memerlukan kunci Groq. Warna suara jawaban AI bergantung pada mesin suara yang tersedia.
+Di studio, pilih **JP** atau **ID** untuk mendengar lima sapaan dalam tiap bahasa. Demo hanya memutar contoh rekaman. Mengetik pertanyaan bebas atau mengetuk mikrofon di mode demo membuka pilihan untuk menghubungkan AI. Mode AI memerlukan kunci Groq. Warna suara jawaban AI bergantung pada mesin suara yang tersedia.
+
+## Ngobrol dari HP
+
+1. Buka [Koharu Voice](https://koharu-voice-nine.vercel.app/#voice) di Chrome pada HP pribadi. Dari halaman utama kamu juga bisa menekan mikrofon di bagian **Obrolan**.
+2. Cabut kunci yang pernah dibagikan dan buat [kunci Groq](https://console.groq.com/keys) khusus Koharu. Periksa alamat situs, lalu masukkan kunci hanya di kolom **Kunci Groq pribadi** dan pilih **Hubungkan Groq**. Jangan menempelkan kunci di kolom obrolan, tangkapan layar atau repositori.
+3. Saat muncul **AI aktif**, tekan **Mulai bicara** dan izinkan mikrofon. Pakai headset. Ucapkan satu kalimat, lalu beri jeda sekitar satu detik. Mikrofon tetap aktif untuk giliran berikutnya. Kamu bisa menyela. Jawaban memakai suara Indonesia atau Jepang dari perangkat sehingga terdengar berbeda dari contoh rekaman.
+4. Tekan **Akhiri** untuk menutup mikrofon. Berpindah tab atau mencapai 15 menit juga menghentikan panggilan. Tekan mikrofon lagi di tab yang sama untuk melanjutkan dengan riwayat sebelumnya. Setiap potongan suara maksimal 20 detik.
+5. Pilih **Pengaturan → Putuskan Groq dan hapus sesi** ketika selesai. Memuat ulang atau menutup halaman juga mengakhiri sesi pribadi.
+
+Secara default, tab mengirim kunci, potongan suara dan konteks percakapan langsung ke Groq. Sesi ini memakai kuota milikmu dan menyimpan riwayat hanya di memori tab, tanpa Neon. Koharu tidak menulis kunci ke penyimpanan browser. Bila koneksi langsung gagal, kamu bisa memilih **Lewat server Koharu jika koneksi langsung gagal** sebelum menekan **Hubungkan Groq**. Dengan pilihan ini server Koharu di Vercel menerima dan meneruskan kunci serta isi permintaan ke Groq selama sesi tersebut. Aplikasi tidak menyimpan kunci itu di server.
 
 ## Menyambung topik
 
@@ -12,7 +22,7 @@ Dalam mode AI, setiap giliran di sesi yang sama tetap bisa dicari selama sesi be
 
 Coba ceritakan “Sidang skripsiku Kamis”, lalu ralat menjadi “Jadinya Jumat”. Setelah membahas hal lain, tanyakan “卒論の発表はいつ？” atau “Sidangku jadi hari apa?”. Gunakan nama atau petunjuk topik bila ada beberapa cerita serupa. Riwayat yang dikirim ke model dibatasi berdasarkan panjang dan relevansi. Daftar pesan yang terlihat di web bisa lebih pendek dari ingatan tab.
 
-Tanpa Neon, menutup sesi atau memuat ulang tab menghapus ingatan lokal. Menjalankan ulang **/dengar** di sesi Discord yang sama mempertahankan topik. Gunakan **/ingat** untuk membaca kembali ingatan Neon dan mulai menyimpan giliran baru selama sesi ini. Di sesi berikutnya aktifkan kembali **/ingat**. Di web, aktifkan pilihan yang setara di Pengaturan. Web dan Discord memakai ruang ingatan terpisah.
+Tanpa Neon, menutup sesi atau memuat ulang tab menghapus ingatan lokal. Menjalankan ulang **/dengar** di sesi Discord yang sama mempertahankan topik. Gunakan **/ingat** untuk membaca kembali ingatan Neon dan mulai menyimpan giliran baru selama sesi ini. Di sesi berikutnya aktifkan kembali **/ingat**. Di web, pilihan ini hanya tersedia untuk pemilik yang telah mengatur server dengan Neon. Web dan Discord memakai ruang ingatan terpisah.
 
 Untuk memperbarui versi 2.0, ekstrak versi baru di folder terpisah dan isi konfigurasi di sana. Untuk database pribadi yang belum diperbarui, jalankan ulang `db/schema.sql` sebagai pemilik database agar kolom pencarian tersedia. Jika memakai Koharu tanpa Neon, langkah database tidak diperlukan.
 
@@ -23,7 +33,7 @@ Untuk memperbarui versi 2.0, ekstrak versi baru di folder terpisah dan isi konfi
 3. Klik mikrofon, baca pemberitahuan dan beri izin. Ucapkan satu kalimat, lalu beri jeda sekitar 0,8 detik. Kamu bisa langsung menjawab lagi. Gunakan headset agar balasan tidak ikut tertangkap.
 4. Tekan **Akhiri** untuk mematikan mikrofon. Studio juga mengakhiri panggilan jika tab disembunyikan atau setelah 15 menit. Gunakan browser modern yang mendukung AudioWorklet dan suara sistem Indonesia serta Jepang.
 
-Kunci disimpan di file lokal `.env` yang diabaikan Git. Jangan membagikannya atau memasukkan kunci API di halaman web. Cabut dan ganti kunci yang pernah terpapar.
+Untuk instalasi Windows, kunci disimpan di file lokal `.env` yang diabaikan Git. Jangan membagikannya. Cabut dan ganti kunci yang pernah terpapar.
 
 ## Aktifkan Discord
 
@@ -75,6 +85,6 @@ Jika perintah tidak muncul, cek keanggotaan bot di server dan cakupan undangan b
 
 ## Vercel dan Neon
 
-Untuk API web privat, isi **GROQ_API_KEY** dan **KOHARU_ACCESS** di Vercel sebagai Sensitive untuk Production. Gunakan kode pribadi acak tersendiri minimal 16 karakter. Deploy ulang dan masukkan kode pribadi di Pengaturan studio. Siapa pun yang mengetahui kode bisa memakai kuota dan ingatan web yang sama. Pengunjung tanpa kode mendapatkan demo. Jangan menyimpan token Discord di web.
+Untuk API web privat, isi **GROQ_API_KEY** dan **KOHARU_ACCESS** di Vercel sebagai Sensitive untuk Production. Gunakan kode pribadi acak tersendiri minimal 16 karakter. Deploy ulang dan masukkan kode pribadi di Pengaturan studio. Siapa pun yang mengetahui kode bisa memakai kuota dan ingatan web yang sama. Pengunjung tanpa kode bisa mencoba demo atau memakai kunci Groq sendiri di tab pribadi. Jangan menyimpan token Discord di web.
 
 Untuk instalasi baru, jalankan `db/schema.sql` di database PostgreSQL kosong khusus Koharu dan berikan akses aplikasi ke skema koharu, tabel memory dan sequence untuk ID. Simpan URL koneksi Neon dengan TLS untuk role aplikasi sebagai **DATABASE_URL** hanya pada layanan yang memerlukan ingatan. Web dan Discord memiliki ruang ingatan terpisah. Pemeriksaan build menguji izin tabel tanpa mencetak alamat koneksi.

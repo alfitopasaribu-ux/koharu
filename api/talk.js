@@ -1,3 +1,4 @@
+import { groqSession } from "../public/groq.js";
 import { timingSafeEqual } from "node:crypto";
 import { reply, recognize } from "../src/groq.js";
 import { createSynth } from "../src/voicevox.js";
@@ -37,15 +38,36 @@ export default async function handler(req, res) {
       storage: unlocked && Boolean(process.env.DATABASE_URL),
     });
   if (req.method !== "POST") return send(405, { error: "METHOD" });
-  if (!unlocked) return send(401, { error: "LOCKED" });
+  const header = req.headers.authorization || "";
+  const external = header.startsWith("GroqSession ");
+  if (!unlocked && !external) return send(401, { error: "LOCKED" });
+  if (external && !/^GroqSession gsk_[A-Za-z0-9_-]{18,240}$/.test(header))
+    return send(401, { error: "KEY" });
   if (!req.headers["content-type"]?.startsWith("application/json"))
     return send(415, { error: "JSON" });
   const now = Date.now();
   bucket = bucket.filter((t) => t > now - 60000);
   if (bucket.length >= 45) return send(429, { error: "RATE" });
   bucket.push(now);
+  const client = external ? groqSession(header.slice("GroqSession ".length)) : null;
   try {
     const input = req.body || {};
+    // A caller-supplied key grants no access to server keys, local speech or Neon.
+    if (client) {
+      if (
+        req.headers["sec-fetch-site"] &&
+        req.headers["sec-fetch-site"] !== "same-origin"
+      )
+        return send(403, { error: "DENIED" });
+      if (input.action === "check") {
+        await client.check();
+        return send(200, { ready: true });
+      }
+      if (!["chat", "transcribe"].includes(input.action) || input.remember)
+        return send(403, { error: "DENIED" });
+      if ((input.action === "transcribe") !== Boolean(input.audio))
+        return send(400, { error: "AUDIO" });
+    }
     const mood = ["play", "sweet", "night"].includes(input.mood) ? input.mood : "auto";
     if (input.action === "voice" && privateLocal) {
       if (typeof input.ja !== "string" || input.ja.length > 160 || !input.ja.trim())
@@ -60,7 +82,7 @@ export default async function handler(req, res) {
       await makeMemory().clear(scope);
       return send(200, { cleared: true });
     }
-    if (!configured) return send(503, { error: "NO_KEY" });
+    if (!configured && !client) return send(503, { error: "NO_KEY" });
     let text = typeof input.text === "string" ? input.text.trim() : "";
     let detected = "";
     if (input.audio) {
@@ -70,7 +92,7 @@ export default async function handler(req, res) {
         !["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"].includes(input.mime)
       )
         return send(400, { error: "AUDIO" });
-      ({ text, detected } = await recognize(
+      ({ text, detected } = await (client?.recognize || recognize)(
         Buffer.from(input.audio, "base64"),
         undefined,
         input.mime,
@@ -85,7 +107,9 @@ export default async function handler(req, res) {
       Array.isArray(input.history) ? input.history.slice(-100) : [],
     );
     const memory =
-      input.remember === true && process.env.DATABASE_URL ? makeMemory() : null;
+      !client && input.remember === true && process.env.DATABASE_URL
+        ? makeMemory()
+        : null;
     let history = current;
     let offline = input.remember === true && !memory;
     if (memory) {
@@ -95,7 +119,14 @@ export default async function handler(req, res) {
         offline = true;
       }
     }
-    const answer = await reply(text, history, undefined, mood, detected, input.language);
+    const answer = await (client?.reply || reply)(
+      text,
+      history,
+      undefined,
+      mood,
+      detected,
+      input.language,
+    );
     const turn = makeTurn(text, answer, history.at(-1));
     if (memory && !offline) {
       try {
@@ -106,9 +137,22 @@ export default async function handler(req, res) {
     }
     return send(200, { text, answer, turn, offline });
   } catch (e) {
-    const code = ["RATE", "KEY", "GROQ", "FORMAT", "NO_KEY", "NO_HAU"].includes(e.message)
+    const code = [
+      "DENIED",
+      "MODEL",
+      "WHISPER",
+      "REQUEST",
+      "RATE",
+      "KEY",
+      "GROQ",
+      "FORMAT",
+      "NO_KEY",
+      "NO_HAU",
+    ].includes(e.message)
       ? e.message
       : "SERVICE";
     return send(code === "RATE" ? 429 : 502, { error: code });
+  } finally {
+    client?.close();
   }
 }

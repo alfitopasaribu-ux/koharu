@@ -859,3 +859,140 @@ dialog select,
     padding: 4px 8px;
   }
 }
+#connect {
+  color: var(--pink);
+  border-color: #ffbad148;
+  background: #ffbad111;
+  margin-left: auto;
+  padding: 7px 13px;
+  font-size: 13px;
+  border-radius: 22px;
+}
+#connect:hover {
+  background: #ffbad122;
+}
+#connect + .quiet {
+  margin-left: 0;
+}
+#mode.live {
+  background: #92f5d518;
+  color: #abf6df;
+}
+#session a {
+  color: var(--pink);
+  font-weight: 550;
+  font-size: 14px;
+}
+#session {
+  padding: 24px;
+  max-height: 90dvh;
+  overflow: auto;
+}
+#session h2 {
+  line-height: 1.3;
+}
+#session .details {
+  font-size: 12.5px;
+  color: var(--dim);
+  margin-bottom: 0;
+}
+#personal {
+  margin-top: 20px;
+}
+#personalKey {
+  width: 100%;
+  border-radius: 13px;
+  font-size: 16px;
+  padding: 12px 14px;
+  background: #15142a;
+  border: 1px solid #746e8c;
+}
+#validate {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px;
+}
+#connectStatus:not(:empty) {
+  color: #ffd0df;
+  font-size: 13px;
+  margin-top: 9px;
+}
+#ownerLink {
+  width: 100%;
+  margin-top: 15px;
+}
+#lock {
+  margin-top: 8px;
+}
+#agree {
+  width: 100%;
+}
+#micBtn:not(.active) {
+  background: #bbafff18;
+}
+#talk:has(#micBtn.active) {
+  border-color: #ffbad1b0;
+}
+#mode.live ~ #connect {
+  color: #e1dbf5;
+  background: none;
+  border-color: #ffffff22;
+}
+@media (max-width: 450px) {
+  .chatTitle {
+    gap: 7px;
+  }
+  #connect {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  #mode {
+    font-size: 11px;
+    padding: 3px 7px;
+  }
+  #session {
+    padding: 20px;
+  }
+}
+@media (max-width: 365px) {
+  .chatTitle > svg {
+    display: none;
+  }
+  .chatTitle {
+    gap: 5px;
+  }
+  #mode {
+    padding: 3px 6px;
+  }
+  #connect {
+    padding: 7px 8px;
+  }
+}
+#routeChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--dim);
+  line-height: 1.45;
+  font-size: 13px;
+}
+#routeChoice input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+#viaNotice {
+  color: #ffceda;
+  font-size: 13px;
+}
+#connect[hidden] + .quiet {
+  margin-left: auto;
+}
+#connectStatus {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 365px) {
+  #mode.live ~ #connect {
+    font-size: 11px;
+    padding: 6px;
+  }
+}

@@ -2,7 +2,7 @@
   "name": "koharu-discord",
   "private": true,
   "type": "module",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "dependencies": {
     "@discordjs/voice": "0.19.2",
     "@echogarden/espeak-ng-emscripten": "0.3.5",

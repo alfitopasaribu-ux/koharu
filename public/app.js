@@ -1,3 +1,4 @@
+import { groqSession } from "./groq.js";
 import { makeTurn, selectContext } from "./context.js";
 import { greetings, demo, clipName } from "./lines.js";
 import { chooseLanguage } from "./language.js";
@@ -51,8 +52,12 @@ let active = null,
   history = [],
   access = "",
   pending,
-  recording,
-  agreed = false;
+  recording;
+let personal = null,
+  connecting = null,
+  requestedVoice = false,
+  configVersion = 0,
+  relayed = false;
 let config = { live: false, configured: false, local: false, storage: false };
 const status = (msg) => ($("status").textContent = msg);
 const soundLevel = () => Number($("vol").value) / 100;
@@ -134,7 +139,7 @@ async function play(cue) {
     return;
   }
   const mood = $("style").value === "auto" ? cue.mood : $("style").value;
-  if (config.local && lang === "ja") {
+  if (config.local && !personal && lang === "ja") {
     try {
       const r = await fetch("/api/talk", {
         ...post({ action: "voice", ja: cue.ja, mood }),
@@ -153,19 +158,20 @@ async function play(cue) {
   }
   const speech = window.speechSynthesis;
   const label = lang === "ja" ? "Jepang" : "Indonesia";
-  const choices = (speech?.getVoices() || []).filter((v) =>
-    v.lang.toLowerCase().startsWith(lang),
+  const choices = (speech?.getVoices() || []).filter(
+    (v) =>
+      v.lang.toLowerCase().startsWith(lang) || (lang === "id" && /^in[-_]/i.test(v.lang)),
   );
   const voice =
     choices.find((v) => /gadis|nanami|kyoko|haruka|ayumi|female/i.test(v.name)) ||
     choices[0];
-  if (!speech || (!voice && speech.getVoices().length)) {
+  if (!speech || !window.SpeechSynthesisUtterance) {
     status("Pasang suara " + label + " di perangkat untuk mendengar jawaban AI.");
     return;
   }
   const line = new SpeechSynthesisUtterance(cue[lang]);
   if (voice) line.voice = voice;
-  line.lang = lang === "ja" ? "ja-JP" : "id-ID";
+  line.lang = voice?.lang || (lang === "ja" ? "ja-JP" : "id-ID");
   line.volume = soundLevel();
   line.pitch = mood === "play" ? 1.2 : mood === "night" ? 1 : 1.1;
   line.rate = speed() * (mood === "night" ? 0.88 : mood === "play" ? 1.04 : 0.98);
@@ -220,6 +226,10 @@ function change(i, lang = selectedLang) {
   pending?.abort();
   stop();
   pick(i, lang);
+  if (config.live) {
+    play(greetings[selectedLang][selected]);
+    return;
+  }
   if (talkLog.childElementCount === 1) talkLog.replaceChildren();
   add(greetings[selectedLang][selected]);
   play(greetings[selectedLang][selected]);
@@ -260,7 +270,7 @@ $("clear").onclick = () => {
   history = [];
   talkLog.replaceChildren();
   pick(0);
-  add(greetings[selectedLang][0]);
+  if (!config.live) add(greetings[selectedLang][0]);
   $("confirm").close();
 };
 const auth = () => (access ? { Authorization: "Bearer " + access } : {});
@@ -271,6 +281,14 @@ const post = (body) => ({
 });
 function update() {
   $("mode").textContent = config.live ? "AI aktif" : "Demo";
+  $("mode").classList.toggle("live", config.live);
+  $("connect").textContent = config.live ? "Mulai bicara" : "Aktifkan AI";
+  $("connect").hidden = !!call;
+  $("connect").setAttribute("aria-label", config.live ? "Mulai bicara" : "Aktifkan AI");
+  $("ownerLink").hidden = !config.configured;
+  input.placeholder = config.live ? "Tulis pesan untuk Koharu…" : "Tulis pesan…";
+  $("ideas").hidden = config.live;
+  $("lock").textContent = personal ? "Putuskan Groq dan hapus sesi" : "Kembali ke demo";
   if (!recording)
     $("micBtn").setAttribute(
       "aria-label",
@@ -279,25 +297,35 @@ function update() {
   $("note").textContent = config.live
     ? "Tekan mikrofon untuk ngobrol. " +
       ($("remember").checked ? "Ingatan Neon 7 hari aktif." : "Ingatan di tab ini.")
-    : "Demo dengan 10 rekaman. Coba “Aku pulang” atau “ただいま”.";
-  $("info").textContent = config.live
-    ? "Mode AI aktif. Pesan dan rekaman mikrofon diproses oleh Groq."
-    : config.configured
-      ? "Masukkan kode pribadi pemilik untuk memakai Groq. Jangan gunakan API key."
-      : "Mode demo aktif. Untuk obrolan bebas, pemilik perlu mengatur Groq di server.";
+    : "Demo memutar rekaman. Aktifkan AI untuk ngobrol bebas.";
+  $("info").textContent = personal
+    ? relayed
+      ? "Groq lewat server Koharu. Riwayat hanya di tab ini."
+      : "Groq terhubung langsung. Riwayat hanya di tab ini."
+    : config.live
+      ? "Mode AI aktif. Pesan dan rekaman mikrofon diproses oleh Groq."
+      : config.configured
+        ? "Masukkan kode pribadi pemilik untuk memakai Groq. Jangan gunakan API key."
+        : "Pilih Aktifkan AI di bagian Obrolan untuk menghubungkan Groq dari tab ini.";
   $("unlock").hidden = !config.configured || config.live;
   $("lock").hidden = !config.live || config.local;
   $("memoryLabel").hidden = !config.live || !config.storage;
   $("forget").hidden = !config.storage;
 }
 async function loadConfig() {
+  const version = ++configVersion;
   try {
-    const r = await fetch("/api/talk", { headers: auth(), cache: "no-store" });
+    const r = await fetch("/api/talk", {
+      headers: auth(),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5500),
+    });
     if (!r.ok) throw Error();
     const next = await r.json();
+    if (version !== configVersion || personal) return false;
     if (next.live !== config.live) {
       history = [];
-      agreed = false;
+      if (next.live) talkLog.replaceChildren();
       $("remember").checked = false;
     }
     config = next;
@@ -335,7 +363,20 @@ $("unlock").onsubmit = async (e) => {
     $("settingStatus").textContent = "Kode belum cocok. Cek pengaturan server.";
   }
 };
+function releaseSession() {
+  configVersion++;
+  connecting?.close();
+  connecting = null;
+  personal?.close();
+  personal = null;
+  $("personalKey").value = "";
+  $("key").value = "";
+  input.value = "";
+  relayed = false;
+  requestedVoice = false;
+}
 $("lock").onclick = () => {
+  releaseSession();
   pending?.abort();
   stopMic(true);
   stop();
@@ -343,7 +384,7 @@ $("lock").onclick = () => {
   history = [];
   config.live = false;
   config.storage = false;
-  agreed = false;
+  status("");
   $("remember").checked = false;
   talkLog.replaceChildren();
   add(greetings[selectedLang][0]);
@@ -357,7 +398,7 @@ $("forget").onclick = async () => {
   $("remember").checked = false;
   update();
   talkLog.replaceChildren();
-  add(greetings[selectedLang][0]);
+  if (!config.live) add(greetings[selectedLang][0]);
   try {
     const r = await fetch("/api/talk", post({ action: "forget" }));
     if (!r.ok) throw Error();
@@ -369,7 +410,112 @@ $("forget").onclick = async () => {
     $("settingStatus").textContent = "Belum berhasil menghapus ingatan.";
   }
 };
-async function send(text, record) {
+const reasons = {
+  KEY: "Kunci ditolak Groq. Cek kunci baru atau buat pengganti.",
+  DENIED: "Akses ditolak. Periksa izin akun dan model Groq.",
+  RATE: "Batas pemakaian Groq tercapai. Coba lagi nanti.",
+  MODEL: "Model percakapan belum tersedia untuk kunci ini.",
+  WHISPER: "Model pengenal suara belum tersedia untuk kunci ini.",
+  GROQ: "Groq belum merespons. Coba lagi sebentar lagi.",
+  FORMAT: "Jawaban tidak terbaca. Coba ulangi dengan kalimat pendek.",
+  REQUEST: "Groq menolak permintaan. Coba kalimat yang lebih pendek.",
+};
+function openSession(voice = false) {
+  if (config.live) return;
+  requestedVoice = voice;
+  pending?.abort();
+  stopMic(true);
+  stop();
+  $("connectStatus").textContent = "";
+  $("validate").disabled = false;
+  $("viaServer").disabled = false;
+  $("validate").textContent = "Hubungkan Groq";
+  $("personalKey").value = "";
+  $("viaServer").checked = false;
+  $("viaNotice").hidden = true;
+  $("session").showModal();
+}
+$("session").onclose = () => {
+  connecting?.close();
+  connecting = null;
+  $("personalKey").value = "";
+};
+$("ownerLink").onclick = () => {
+  $("session").close();
+  $("settings").showModal();
+  $("key").focus();
+};
+$("connect").onclick = () => (config.live ? $("micBtn").click() : openSession());
+$("viaServer").onchange = () => {
+  $("viaNotice").hidden = !$("viaServer").checked;
+  $("connectStatus").textContent = "";
+};
+$("personal").onsubmit = async (event) => {
+  event.preventDefault();
+  if (connecting) return;
+  const key = $("personalKey").value.trim();
+  $("personalKey").value = "";
+  if (!/^gsk_[A-Za-z0-9_-]{18,240}$/.test(key)) {
+    $("connectStatus").textContent = "Tempel kunci baru dari halaman Groq Keys.";
+    return;
+  }
+  const relay = $("viaServer").checked;
+  const next = groqSession(key, undefined, relay);
+  connecting = next;
+  $("viaServer").disabled = true;
+  $("validate").disabled = true;
+  $("validate").textContent = "Memeriksa…";
+  $("connectStatus").textContent = "";
+  try {
+    await next.check();
+    if (connecting !== next || !$("session").open || config.live) {
+      next.close();
+      return;
+    }
+    connecting = null;
+    configVersion++;
+    pending?.abort();
+    stop();
+    personal = next;
+    relayed = relay;
+    access = "";
+    history = [];
+    config = { ...config, local: false, live: true, storage: false };
+    $("remember").checked = false;
+    talkLog.replaceChildren();
+    $("session").close();
+    update();
+    status("Terhubung. Tekan mikrofon untuk bicara atau kirim pesan.");
+    if (requestedVoice) $("micBtn").click();
+    else $("talk").scrollIntoView({ block: "nearest" });
+  } catch (e) {
+    next.close();
+    if (connecting !== next) return;
+    $("connectStatus").textContent =
+      reasons[e.message] ||
+      (relay
+        ? "Server Koharu belum bisa menjangkau Groq. Coba lagi nanti."
+        : "Belum tersambung. Cek internet atau centang opsi lewat server Koharu, lalu masukkan ulang kunci.");
+  } finally {
+    if (connecting === next) connecting = null;
+    $("validate").disabled = false;
+    $("viaServer").disabled = false;
+    $("validate").textContent = "Hubungkan Groq";
+  }
+};
+function containsKey(text) {
+  return /gsk_[A-Za-z0-9_-]{12,}/.test(text);
+}
+async function send(text, record, preview = false) {
+  if (containsKey(text)) {
+    input.value = "";
+    status("Jangan kirim kunci sebagai pesan. Pakai Aktifkan AI.");
+    return;
+  }
+  if (!config.live && !preview) {
+    openSession();
+    return;
+  }
   if (!record && !text) return;
   pending?.abort();
   if (!call) stopMic(true);
@@ -385,6 +531,19 @@ async function send(text, record) {
     if (!config.live) {
       await new Promise((r) => setTimeout(r, 320));
       answer = demo(text, chooseLanguage(text, "", history, $("language").value));
+    } else if (personal) {
+      const data = await personal.talk({
+        text,
+        record,
+        history,
+        mood: $("style").value,
+        language: $("language").value,
+        signal: job.signal,
+      });
+      if (job.signal.aborted) return;
+      if (record) talkLog.append(el("div", "mine", data.text));
+      answer = data.answer;
+      history.push(makeTurn(data.text, answer, history.at(-1)));
     } else {
       // With a long call, transcribe before selecting older references on the
       // device. This keeps unrelated personal details out of subsequent requests.
@@ -442,13 +601,22 @@ async function send(text, record) {
       }
       stopMic(true);
     }
+    if (personal && ["KEY", "DENIED"].includes(e.message)) $("lock").click();
+    if (personal && !relayed && (e.name === "TypeError" || e.name === "TimeoutError")) {
+      status(
+        "Koneksi ke Groq terputus. Coba lagi. Jika masih gagal, putuskan Groq di Pengaturan, lalu pilih jalur lewat server Koharu saat menghubungkan ulang.",
+      );
+      return;
+    }
     status(
-      {
-        RATE: "Batas sementara tercapai. Coba lagi sebentar.",
-        KEY: "Kunci Groq belum valid.",
-        LENGTH: "Ucapan belum jelas. Coba sekali lagi.",
-        LOCKED: "Masukkan kode pribadi di Pengaturan.",
-      }[e.message] || "Koharu belum bisa menjawab. Periksa koneksi dan pengaturan.",
+      reasons[e.message] ||
+        {
+          RATE: "Batas sementara tercapai. Coba lagi sebentar.",
+          KEY: "Kunci Groq belum valid.",
+          LENGTH: "Ucapan belum jelas. Coba sekali lagi.",
+          LOCKED: "Masukkan kode pribadi di Pengaturan.",
+        }[e.message] ||
+        "Koharu belum bisa menjawab. Periksa koneksi dan pengaturan.",
     );
   } finally {
     if (pending === job) pending = null;
@@ -457,12 +625,17 @@ async function send(text, record) {
 $("talk").onsubmit = (e) => {
   e.preventDefault();
   const t = input.value.trim();
+  if (!t) return;
+  if (!config.live && !containsKey(t)) {
+    openSession();
+    return;
+  }
   input.value = "";
   send(t);
 };
 for (const txt of ["Panggil Koharu", "Aku capek", "Aku ngantuk"]) {
   const b = el("button", "", txt);
-  b.onclick = () => send(txt);
+  b.onclick = () => send(txt, undefined, true);
   $("chips").append(b);
 }
 function stopMic(discard = false) {
@@ -473,7 +646,9 @@ function stopMic(discard = false) {
     pending?.abort();
     stop();
     $("callPanel").hidden = true;
-    $("ideas").hidden = false;
+    $("ideas").hidden = config.live;
+    $("connect").hidden = false;
+    update();
   }
   if (discard) r.cancelled = true;
   clearTimeout(r.timer);
@@ -491,67 +666,49 @@ async function microphone() {
   $("micBtn").classList.add("active");
   $("micBtn").setAttribute("aria-label", "Selesai bicara");
   try {
-    if (config.live) {
-      const fail = () => {
-        if (recording === r) {
-          stopMic(true);
-          status("Mikrofon terputus. Periksa izin dan mulai lagi.");
-        }
-      };
-      call = createCall(
-        () => {
-          pending?.abort();
-          stop();
-          status("");
-          callState("Aku dengar…");
-        },
-        (audio) => send("", audio),
-        fail,
-      );
-      r.stop = call.stop;
-      $("micBtn").setAttribute("aria-label", "Akhiri obrolan suara");
-      $("callPanel").hidden = false;
-      $("ideas").hidden = true;
-      callState("Menghubungkan mikrofon…");
-      await call.begin();
-      if (recording !== r) return;
-      callState("Mendengarkan…");
-      r.timer = setTimeout(() => {
-        if (recording === r) {
-          stopMic(true);
-          status("Sesi berakhir setelah 15 menit. Tekan mikrofon untuk mulai lagi.");
-        }
-      }, 900000);
-      return;
-    } else {
-      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Recognition) throw Error();
-      const rec = new Recognition();
-      rec.lang = $("language").value === "ja" ? "ja-JP" : "id-ID";
-      rec.continuous = false;
-      rec.onresult = (e) => {
-        if (!r.cancelled) send(e.results[0][0].transcript);
-      };
-      rec.onend = () => {
-        if (recording === r) stopMic(true);
-      };
-      rec.onerror = () => {
-        if (recording === r) {
-          stopMic(true);
-          status("Ucapan belum terbaca. Coba ketik pesan.");
-        }
-      };
-      rec.start();
-      r.stop = () => (r.cancelled ? rec.abort() : rec.stop());
-    }
-    status("Mendengarkan… Tekan mikrofon untuk selesai.");
+    const fail = () => {
+      if (recording === r) {
+        stopMic(true);
+        status("Mikrofon terputus. Periksa izin dan mulai lagi.");
+      }
+    };
+    call = createCall(
+      () => {
+        pending?.abort();
+        stop();
+        status("");
+        callState("Aku dengar…");
+      },
+      (audio) => send("", audio),
+      fail,
+    );
+    r.stop = call.stop;
+    $("micBtn").setAttribute("aria-label", "Akhiri obrolan suara");
+    $("callPanel").hidden = false;
+    $("ideas").hidden = true;
+    $("connect").hidden = true;
+    $("note").textContent = "Bicara lalu beri jeda. Kamu bisa menyela Koharu.";
+    callState("Menghubungkan mikrofon…");
+    await call.begin();
+    if (recording !== r) return;
+    callState("Mendengarkan…");
+    $("callPanel").scrollIntoView({ block: "nearest" });
     r.timer = setTimeout(() => {
-      if (recording === r) stopMic();
-    }, 20000);
-  } catch {
+      if (recording === r) {
+        stopMic(true);
+        status("Sesi berakhir setelah 15 menit. Tekan mikrofon untuk mulai lagi.");
+      }
+    }, 900000);
+  } catch (error) {
     if (recording !== r) return;
     stopMic(true);
-    status("Mikrofon belum tersedia. Periksa izin browser atau ketik pesan.");
+    status(
+      {
+        NotAllowedError: "Izinkan mikrofon di pengaturan situs Chrome, lalu coba lagi.",
+        NotFoundError: "Mikrofon tidak ditemukan. Cek perangkat audionya.",
+        NotReadableError: "Mikrofon sedang dipakai. Tutup panggilan lain dan coba lagi.",
+      }[error.name] || "Mikrofon belum tersedia. Periksa izin browser atau ketik pesan.",
+    );
   }
 }
 $("hangup").onclick = () => stopMic(true);
@@ -563,22 +720,27 @@ $("micBtn").onclick = () => {
     stopMic();
     return;
   }
-  if (agreed && !config.live) {
-    microphone();
+  if (!config.live) {
+    openSession(true);
     return;
   }
-  $("micInfo").textContent = config.live
-    ? "Mikrofon tetap aktif hingga kamu menekan Akhiri, berpindah tab, atau setelah 15 menit. Ucapan dikirim ke Groq per jeda, maksimal 20 detik sekali kirim. Koharu membalas dengan suara. Pakai headset supaya kamu bisa menyela."
-    : "Demo memakai pengenalan suara browser. Pilih Jepang di Pengaturan untuk mengucapkan bahasa Jepang. Penyedia browser bisa memproses audio." +
-      " Maksimal 20 detik. Tekan mikrofon lagi untuk selesai.";
+  stop();
+  $("micInfo").textContent =
+    "Koharu mendengarkan sampai kamu menekan Akhiri, berpindah tab, atau setelah 15 menit. Ucapan dikirim " +
+    (personal && !relayed ? "langsung ke Groq" : "ke Groq lewat server Koharu") +
+    " saat kamu berhenti bicara, maksimal 20 detik per giliran. Balasan memakai suara perangkat. Gunakan headset agar kamu bisa menyela.";
   $("consent").showModal();
 };
 $("agree").onclick = () => {
-  agreed = !config.live;
+  if (!config.live || call) return;
   $("consent").close();
   microphone();
 };
 window.addEventListener("pagehide", () => {
+  if (personal || access) $("lock").click();
+  releaseSession();
+  if ($("session").open) $("session").close();
+  if ($("consent").open) $("consent").close();
   stopMic(true);
   pending?.abort();
   stop();
@@ -587,4 +749,9 @@ window.speechSynthesis?.getVoices();
 pick(0);
 add(greetings[selectedLang][0]);
 update();
-loadConfig();
+function startVoiceLink() {
+  if (location.hash === "#voice" && !recording && !document.querySelector("dialog[open]"))
+    $("micBtn").click();
+}
+window.addEventListener("hashchange", startVoiceLink);
+loadConfig().then(startVoiceLink);
