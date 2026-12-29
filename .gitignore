@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.vercel
+node_modules/
+*.log
+*.dat
+*.wav
+.DS_Store
+test-results
+
+*.env
+*.pem
+*.key
+*.pfx
+*.local
+credentials*.json
