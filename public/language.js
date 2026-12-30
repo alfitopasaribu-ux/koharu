@@ -2,9 +2,23 @@
 // change the language of the surrounding question.
 export function languageOf(input, detected = "", previous = "") {
   const text = input.normalize("NFKC").toLowerCase();
+  if (/インドネシア語で(?:答|話|お願い|返事)|^インドネシア語で[。！ ]*$/.test(text))
+    return "id";
+  if (
+    /日本語で(?:答|話|お願い|返事)|\b(?:jawab|balas|ngomong|bicara|pake|pakai|ganti ke)(?:nya)? (?:pakai |pake |dalam )?(?:bahasa )?jepang\b/.test(
+      text,
+    )
+  )
+    return "ja";
+  if (
+    /\b(?:jawab|balas|ngomong|bicara|pake|pakai|ganti ke)(?:nya)? (?:pakai |pake |dalam )?(?:bahasa )?(?:indonesia|indo)\b/.test(
+      text,
+    )
+  )
+    return "id";
   const words = text.match(/[a-z]+/g) || [];
   const indonesian = words.filter((word) =>
-    /^(aku|akuh|gue|gua|gw|kamu|km|anda|saya|lo|lu|yang|tidak|gak|nggak|ngga|ga|ini|itu|halo|haii|apa|kapan|siapa|kenapa|bagaimana|gimana|artinya|arti|kenalin|bisa|udah|mau|lagi|aja|juga|kita|ayo|tolong|coba|bilang|banget|makasih|kasih|terima|capek|ngantuk|tidur|hari|pagi|malam|selamat|pulang|temenin|cerita|dong|deh|iya|boleh|sayang|kangen|kabar|bahasa|dalam|jelasin|kak|bantu|pakai|pake|dari|kalo|kalau|keren|bener|main)$/.test(
+    /^(aku|akuh|gue|gua|gw|kamu|km|anda|saya|lo|lu|yang|tidak|gak|nggak|ngga|ga|ini|itu|halo|haii|apa|kapan|siapa|kenapa|bagaimana|gimana|artinya|arti|kenalin|bisa|udah|mau|lagi|aja|juga|kita|ayo|tolong|coba|bilang|banget|makasih|kasih|terima|capek|ngantuk|tidur|hari|pagi|malam|selamat|pulang|temenin|cerita|dong|deh|iya|boleh|sayang|kangen|kabar|bahasa|dalam|jelasin|kak|bantu|pakai|pake|dari|kalo|kalau|keren|bener|main|sedih|panjang|panjangin|ngobrol|kok|dengerin|minta|berikan|kata|galau|seneng|sih|lebih|bahas|jelaskan|ceritain|jelas|tadi|pendek|jawab|indonesia|indo|bangun|terus|masih|teman|kesepian|pengen|lanjut|dengar|baca|cuma|kenangan|curhat|takut|kecewa|anggap|semangat)$/.test(
       word,
     ),
   ).length;

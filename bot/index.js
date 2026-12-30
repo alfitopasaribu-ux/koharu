@@ -43,6 +43,9 @@ const messages = {
   KEY: "Kunci Groq tidak valid.",
   GROQ: "Layanan Groq belum menjawab.",
   NO_HAU: "Aktifkan suara 雨晴はう di VOICEVOX.",
+  REQUEST: "Groq belum menerima permintaan. Coba lagi.",
+  REPEAT: "Koharu belum dapat menyusun jawaban baru. Coba lagi.",
+  BLOCKED: "Permintaan ini belum bisa diproses.",
   FORMAT: "Jawaban AI belum bisa dibacakan. Coba ulangi.",
 };
 const explain = (e) =>
@@ -159,7 +162,8 @@ async function perform(s, { text, audio, cue, notify }) {
   await s.turn.run(
     async (signal) => {
       let detected = "";
-      if (audio) ({ text, detected } = await recognize(audio, signal));
+      if (audio)
+        ({ text, detected } = await recognize(audio, signal, "audio/wav", s.language));
       if (!cue && !text) return;
       signal.throwIfAborted();
       let history = s.history;
@@ -207,8 +211,9 @@ async function perform(s, { text, audio, cue, notify }) {
         (answer.language === "id" ? "Indonesia" : "日本語") + " • " + source + warning;
       const caption =
         spoken(answer) +
-        "\n" +
-        answer[answer.language === "ja" ? "id" : "ja"] +
+        (answer[answer.language === "ja" ? "id" : "ja"]
+          ? "\n" + answer[answer.language === "ja" ? "id" : "ja"]
+          : "") +
         "\n" +
         note;
       if (notify) await notify(caption);

@@ -1,0 +1,39 @@
+Koharu • Suara Indonesia opsional
+
+Nina v3.0 • ArboTTS, ARBO-TEAM
+Model dan konfigurasi asli. Lisensi Apache 2.0 tersedia di /nina-license.txt.
+https://huggingface.co/arbo-team/arbotts-nina-v3
+https://github.com/ARBO-TEAM/arboTTS
+
+eSpeak NG • @echogarden/espeak-ng-emscripten 0.3.5
+Modul fonemisasi terpisah tanpa modifikasi. GPL versi 3.
+Lisensi tersedia di /nina-v3/COPYING
+Panduan kompilasi tersedia di /nina-v3/README.md
+Kode sumber dan paket asli
+https://github.com/echogarden-project/espeak-ng/tree/fork
+https://github.com/echogarden-project/espeak-ng-emscripten
+https://www.npmjs.com/package/@echogarden/espeak-ng-emscripten/v/0.3.5
+
+ONNX Runtime Web 1.22.0
+Copyright (c) Microsoft Corporation. All rights reserved.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

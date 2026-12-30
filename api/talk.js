@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     }
     const mood = ["play", "sweet", "night"].includes(input.mood) ? input.mood : "auto";
     if (input.action === "voice" && privateLocal) {
-      if (typeof input.ja !== "string" || input.ja.length > 160 || !input.ja.trim())
+      if (typeof input.ja !== "string" || input.ja.length > 500 || !input.ja.trim())
         return send(400, { error: "LENGTH" });
       const wave = await synth.speak(input.ja, mood);
       res.setHeader("Content-Type", "audio/wav");
@@ -96,6 +96,7 @@ export default async function handler(req, res) {
         Buffer.from(input.audio, "base64"),
         undefined,
         input.mime,
+        input.language,
       ));
     }
     if (!text || text.length > 600) return send(400, { error: "LENGTH" });
@@ -126,6 +127,7 @@ export default async function handler(req, res) {
       mood,
       detected,
       input.language,
+      input.translate !== false,
     );
     const turn = makeTurn(text, answer, history.at(-1));
     if (memory && !offline) {
@@ -142,6 +144,10 @@ export default async function handler(req, res) {
       "MODEL",
       "WHISPER",
       "REQUEST",
+      "AUDIO",
+      "REPEAT",
+      "CONTEXT",
+      "BLOCKED",
       "RATE",
       "KEY",
       "GROQ",

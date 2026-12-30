@@ -996,3 +996,121 @@ dialog select,
     padding: 6px;
   }
 }
+
+.talkOptions,
+#quickLang,
+.preview {
+  display: flex;
+  align-items: center;
+}
+.talkOptions {
+  padding: 10px 5% 2px;
+  gap: 6px;
+  justify-content: space-between;
+}
+#quickLang {
+  background: #15132a8c;
+  border: 1px solid #ffffff13;
+  border-radius: 18px;
+  padding: 3px;
+  gap: 1px;
+}
+#quickLang button,
+#tone {
+  padding: 6px 12px;
+  background: none;
+  border: none;
+  border-radius: 18px;
+  color: #c9c2df;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#quickLang button[aria-pressed="true"] {
+  color: #ffe2ed;
+  background: #604361;
+}
+#tone {
+  color: var(--pink);
+  gap: 6px;
+  padding: 7px 5px;
+}
+#tone svg,
+.preview svg {
+  width: 17px;
+  height: 17px;
+}
+#toneDialog .details,
+#toneDialog a {
+  color: var(--dim);
+  font-size: 13px;
+}
+#toneDialog a {
+  display: block;
+  margin-top: 12px;
+  color: var(--pink);
+}
+#toneDialog .preview {
+  justify-content: space-between;
+  background: #ffffff08;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 6px 14px 6px 6px;
+}
+#sample {
+  background: none;
+  color: var(--pink);
+  border: none;
+}
+#toneDialog small {
+  margin: 0;
+}
+#loadNina,
+#deviceVoice {
+  width: 100%;
+  margin: 5px 0;
+  padding: 13px;
+}
+#toneStatus {
+  color: var(--pink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+#retry {
+  margin-bottom: 8px;
+  padding: 6px 13px;
+  color: var(--pink);
+  font-size: 13px;
+}
+.bubble p:first-child {
+  text-wrap: pretty;
+  white-space: pre-wrap;
+}
+#log {
+  position: relative;
+}
+@media (max-width: 790px) {
+  .talkOptions {
+    padding: 9px 4% 0;
+  }
+  #quickLang button {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  #tone {
+    font-size: 12px;
+  }
+  #log {
+    max-height: 49svh;
+  }
+}
+@media (max-width: 370px) {
+  #quickLang button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  #tone {
+    font-size: 11px;
+    gap: 3px;
+    padding: 5px 0;
+  }
+}

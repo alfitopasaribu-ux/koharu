@@ -12,10 +12,11 @@ export async function reply(
   mood = "auto",
   detected = "",
   mode = "auto",
+  translate = true,
 ) {
   if (!process.env.GROQ_API_KEY)
     return demo(text, chooseLanguage(text, detected, history, mode));
-  return client().reply(text, history, signal, mood, detected, mode);
+  return client().reply(text, history, signal, mood, detected, mode, translate);
 }
 export const recognize = (...args) => client().recognize(...args);
 export const transcribe = async (...args) => (await recognize(...args)).text;

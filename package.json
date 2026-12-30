@@ -1,6 +1,6 @@
 {
   "name": "koharu-voice",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,9 +12,12 @@
     "bot": "node --env-file-if-exists=.env bot/index.js",
     "setup": "node scripts/setup.js",
     "check": "node --env-file-if-exists=.env scripts/check.js",
-    "build": "node src/check-db.js"
+    "voice:id": "node src/prepare-voice.js",
+    "build": "node src/check-db.js && node src/prepare-voice.js"
   },
   "dependencies": {
-    "@neondatabase/serverless": "1.2.2"
+    "@echogarden/espeak-ng-emscripten": "0.3.5",
+    "@neondatabase/serverless": "1.2.2",
+    "onnxruntime-web": "1.22.0"
   }
 }

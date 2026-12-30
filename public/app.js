@@ -1,3 +1,5 @@
+import { chunks, reading, voicesFor, intonation } from "./voice.js";
+import { cancelNina, closeNina, prepareNina, speakNina } from "./nina.js";
 import { groqSession } from "./groq.js";
 import { makeTurn, selectContext } from "./context.js";
 import { greetings, demo, clipName } from "./lines.js";
@@ -28,7 +30,7 @@ const sounds = Object.fromEntries(
     }),
   ]),
 );
-let selectedLang = "ja",
+let selectedLang = "id",
   call = null;
 const callState = (msg) => {
   if (call) $("callState").textContent = msg;
@@ -59,6 +61,16 @@ let personal = null,
   configVersion = 0,
   relayed = false;
 let config = { live: false, configured: false, local: false, storage: false };
+let nina = false,
+  loadingNina = false,
+  voiceVersion = 0;
+let retryText = "";
+const sample = new Audio();
+sample.preload = "none";
+function clearRetry() {
+  retryText = "";
+  $("retry").hidden = true;
+}
 const status = (msg) => ($("status").textContent = msg);
 const soundLevel = () => Number($("vol").value) / 100;
 const speed = () => Number($("speed").value) / 100;
@@ -93,6 +105,12 @@ function showPlayer(playing) {
 }
 function stop() {
   seq++;
+  cancelNina();
+  if (!sample.paused) {
+    sample.pause();
+    sample.currentTime = 0;
+  }
+  $("sample").querySelector("span").textContent = "Dengarkan Nina";
   if (active) {
     active.pause();
     active.currentTime = 0;
@@ -105,7 +123,7 @@ function stop() {
 function pick(index, lang = selectedLang) {
   selectedLang = lang;
   for (const key of ["id", "ja"])
-    $(key + "Btn").setAttribute("aria-pressed", String(key === lang));
+    $(key + "Btn").setAttribute("aria-pressed", String(key === $("language").value));
   selected = (index + 5) % 5;
   $("count").textContent = "0" + (selected + 1);
   $("title").textContent = titles[selected];
@@ -139,7 +157,7 @@ async function play(cue) {
     return;
   }
   const mood = $("style").value === "auto" ? cue.mood : $("style").value;
-  if (config.local && !personal && lang === "ja") {
+  if (config.local && !personal && lang === "ja" && cue.ja.length <= 500) {
     try {
       const r = await fetch("/api/talk", {
         ...post({ action: "voice", ja: cue.ja, mood }),
@@ -156,38 +174,173 @@ async function play(cue) {
       if (n !== seq) return;
     }
   }
+  if (lang === "id" && nina) {
+    let started = false;
+    status("Nina menyiapkan suara…");
+    try {
+      await speakNina(
+        cue.id,
+        mood,
+        () => seq === n,
+        () => {
+          started = true;
+          status("");
+          showPlayer(true);
+        },
+        soundLevel,
+        speed,
+      );
+      if (n === seq) stop();
+      return;
+    } catch {
+      if (n !== seq) return;
+      disableNina();
+      if (started) {
+        stop();
+        status(
+          "Suara Nina terhenti. Tekan Dengarkan untuk memutar ulang dengan suara perangkat.",
+        );
+        return;
+      }
+      status("Nina belum siap. Memakai suara perangkat.");
+    }
+  }
   const speech = window.speechSynthesis;
   const label = lang === "ja" ? "Jepang" : "Indonesia";
-  const choices = (speech?.getVoices() || []).filter(
-    (v) =>
-      v.lang.toLowerCase().startsWith(lang) || (lang === "id" && /^in[-_]/i.test(v.lang)),
-  );
-  const voice =
-    choices.find((v) => /gadis|nanami|kyoko|haruka|ayumi|female/i.test(v.name)) ||
-    choices[0];
   if (!speech || !window.SpeechSynthesisUtterance) {
-    status("Pasang suara " + label + " di perangkat untuk mendengar jawaban AI.");
+    status(
+      "Suara " +
+        label +
+        " belum tersedia." +
+        (lang === "id" ? " Coba Nina lewat tombol Suara." : ""),
+    );
     return;
   }
-  const line = new SpeechSynthesisUtterance(cue[lang]);
-  if (voice) line.voice = voice;
-  line.lang = voice?.lang || (lang === "ja" ? "ja-JP" : "id-ID");
-  line.volume = soundLevel();
-  line.pitch = mood === "play" ? 1.2 : mood === "night" ? 1 : 1.1;
-  line.rate = speed() * (mood === "night" ? 0.88 : mood === "play" ? 1.04 : 0.98);
-  line.onend = () => {
-    if (seq === n) stop();
-  };
-  line.onerror = () => {
-    if (seq === n) {
+  const all = speech.getVoices();
+  const voice = voicesFor(all, lang)[0];
+  if (!voice && all.length) {
+    status(
+      lang === "id"
+        ? "Suara Indonesia belum terpasang. Pilih Suara lalu aktifkan Nina."
+        : "Pasang suara Jepang di perangkat untuk mendengar jawaban.",
+    );
+    return;
+  }
+  const parts = chunks(reading(cue[lang], lang), lang);
+  function speakPart(i) {
+    if (n !== seq) return;
+    if (i === parts.length) {
       stop();
-      status("Suara " + label + " perangkat belum tersedia.");
+      return;
     }
-  };
-  status(call ? "" : "Suara " + label + " perangkat");
+    const line = new SpeechSynthesisUtterance(parts[i]);
+    if (voice) line.voice = voice;
+    line.lang = voice?.lang || (lang === "ja" ? "ja-JP" : "id-ID");
+    line.volume = soundLevel();
+    const tone = intonation(parts[i], mood);
+    line.pitch = tone.pitch;
+    line.rate = speed() * tone.rate;
+    line.onend = () => speakPart(i + 1);
+    line.onerror = () => {
+      if (seq === n) {
+        stop();
+        status(
+          "Suara " +
+            label +
+            " perangkat belum tersedia." +
+            (lang === "id" ? " Coba Nina di pilihan Suara." : ""),
+        );
+      }
+    };
+    speech.speak(line);
+  }
   showPlayer(true);
-  speech.speak(line);
+  speakPart(0);
 }
+function disableNina() {
+  voiceVersion++;
+  nina = loadingNina = false;
+  closeNina();
+  $("toneName").textContent = "Suara";
+  $("loadNina").textContent = "Aktifkan Nina";
+  $("loadNina").disabled = false;
+  $("deviceVoice").hidden = true;
+  $("toneStatus").textContent = "";
+}
+function chooseLanguageMode(lang) {
+  if (!["id", "ja", "auto"].includes(lang)) return;
+  const busy = !!pending;
+  pending?.abort();
+  stop();
+  $("language").value = lang;
+  for (const button of document.querySelectorAll("[data-lang]"))
+    button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
+  const spoken =
+    lang === "auto"
+      ? (history.at(-1)?.reply && chooseLanguage(history.at(-1).reply, "", [])) || "id"
+      : lang;
+  pick(selected, spoken);
+  if (!config.live) {
+    talkLog.replaceChildren();
+    add(greetings[spoken][selected]);
+  }
+  status(busy ? "Bahasa diganti. Silakan kirim ulang pesan terakhir." : "");
+}
+for (const button of document.querySelectorAll("[data-lang]"))
+  button.onclick = () => chooseLanguageMode(button.dataset.lang);
+$("language").onchange = () => chooseLanguageMode($("language").value);
+$("deviceVoice").hidden = true;
+$("deviceVoice").onclick = () => {
+  stop();
+  disableNina();
+  $("toneDialog").close();
+  status("Memakai suara perangkat.");
+};
+$("sample").onclick = async () => {
+  const wasPlaying = !sample.paused;
+  stop();
+  if (wasPlaying) return;
+  sample.src = "/nina.mp3";
+  sample.volume = soundLevel();
+  $("sample").querySelector("span").textContent = "Hentikan contoh";
+  sample.onended = () => stop();
+  try {
+    await sample.play();
+  } catch {
+    stop();
+    $("toneStatus").textContent = "Contoh belum bisa diputar.";
+  }
+};
+$("toneDialog").onclose = () => {
+  if (!sample.paused) stop();
+};
+$("loadNina").onclick = async () => {
+  if (loadingNina || nina) return;
+  stop();
+  const version = ++voiceVersion;
+  loadingNina = true;
+  $("deviceVoice").hidden = false;
+  $("toneName").textContent = "Memuat";
+  $("loadNina").disabled = true;
+  $("loadNina").textContent = "Menyiapkan Nina…";
+  $("toneStatus").textContent =
+    "Saat unduhan berjalan, kamu tetap bisa memakai suara perangkat.";
+  try {
+    await prepareNina();
+    if (version !== voiceVersion) return;
+    loadingNina = false;
+    nina = true;
+    $("toneName").textContent = "Nina";
+    $("loadNina").textContent = "Nina aktif";
+    $("toneStatus").textContent =
+      "Nina siap membacakan balasan Indonesia. Tutup panel ini untuk ngobrol.";
+  } catch {
+    if (version !== voiceVersion) return;
+    disableNina();
+    $("toneStatus").textContent =
+      "Model belum bisa dimuat. Coba lagi dengan Wi-Fi atau gunakan suara perangkat.";
+  }
+};
 function add(answer) {
   const row = el("article", "row"),
     avatar = el("img"),
@@ -215,12 +368,17 @@ function add(answer) {
   const replay = el("button");
   replay.innerHTML = icon("speaker") + "Dengarkan";
   replay.onclick = () => play(answer);
-  bubble.append(line, translation, replay);
+  bubble.append(line);
+  if (answer[other]) bubble.append(translation);
+  bubble.append(replay);
   col.append(head, bubble);
   row.append(avatar, col);
   talkLog.append(row);
   while (talkLog.children.length > 55) talkLog.firstElementChild.remove();
-  talkLog.scrollTop = talkLog.scrollHeight;
+  talkLog.scrollTop = Math.min(
+    talkLog.scrollHeight - talkLog.clientHeight,
+    row.offsetTop - 10,
+  );
 }
 function change(i, lang = selectedLang) {
   pending?.abort();
@@ -234,7 +392,7 @@ function change(i, lang = selectedLang) {
   add(greetings[selectedLang][selected]);
   play(greetings[selectedLang][selected]);
 }
-for (const lang of ["id", "ja"]) $(lang + "Btn").onclick = () => change(selected, lang);
+for (const lang of ["id", "ja"]) $(lang + "Btn").onclick = () => chooseLanguageMode(lang);
 $("prevBtn").onclick = () => change(selected - 1);
 $("nextBtn").onclick = () => change(selected + 1);
 $("playBtn").onclick = () => {
@@ -254,6 +412,7 @@ $("translate").onchange = () =>
 for (const b of document.querySelectorAll("[data-open]"))
   b.onclick = () => {
     if (call) stopMic(true);
+    stop();
     $(b.dataset.open).showModal();
   };
 for (const b of document.querySelectorAll(".close"))
@@ -268,6 +427,7 @@ $("clear").onclick = () => {
   stop();
   status("");
   history = [];
+  clearRetry();
   talkLog.replaceChildren();
   pick(0);
   if (!config.live) add(greetings[selectedLang][0]);
@@ -340,6 +500,7 @@ $("remember").onchange = () => {
   pending?.abort();
   stopMic(true);
   stop();
+  clearRetry();
   if (!$("remember").checked) history = [];
   $("settingStatus").textContent = $("remember").checked
     ? "Koharu bisa menyambung topik lama. Teks baru bisa dicari selama 7 hari."
@@ -374,6 +535,8 @@ function releaseSession() {
   input.value = "";
   relayed = false;
   requestedVoice = false;
+  disableNina();
+  clearRetry();
 }
 $("lock").onclick = () => {
   releaseSession();
@@ -395,6 +558,7 @@ $("forget").onclick = async () => {
   stopMic(true);
   stop();
   history = [];
+  clearRetry();
   $("remember").checked = false;
   update();
   talkLog.replaceChildren();
@@ -417,8 +581,12 @@ const reasons = {
   MODEL: "Model percakapan belum tersedia untuk kunci ini.",
   WHISPER: "Model pengenal suara belum tersedia untuk kunci ini.",
   GROQ: "Groq belum merespons. Coba lagi sebentar lagi.",
-  FORMAT: "Jawaban tidak terbaca. Coba ulangi dengan kalimat pendek.",
-  REQUEST: "Groq menolak permintaan. Coba kalimat yang lebih pendek.",
+  FORMAT: "Jawaban belum lengkap. Coba lagi.",
+  REPEAT: "Koharu belum berhasil menyusun jawaban baru. Coba lagi.",
+  AUDIO: "Rekaman belum terbaca. Ulangi kalimatmu.",
+  BLOCKED: "Permintaan ini belum bisa diproses.",
+  CONTEXT: "Konteks percakapan terlalu besar untuk model.",
+  REQUEST: "Groq belum dapat memproses permintaan. Coba lagi sebentar.",
 };
 function openSession(voice = false) {
   if (config.live) return;
@@ -506,7 +674,7 @@ $("personal").onsubmit = async (event) => {
 function containsKey(text) {
   return /gsk_[A-Za-z0-9_-]{12,}/.test(text);
 }
-async function send(text, record, preview = false) {
+async function send(text, record, preview = false, retry = false) {
   if (containsKey(text)) {
     input.value = "";
     status("Jangan kirim kunci sebagai pesan. Pakai Aktifkan AI.");
@@ -517,12 +685,13 @@ async function send(text, record, preview = false) {
     return;
   }
   if (!record && !text) return;
+  clearRetry();
   pending?.abort();
   if (!call) stopMic(true);
   stop();
   const job = new AbortController();
   pending = job;
-  if (text) talkLog.append(el("div", "mine", text));
+  if (text && !retry) talkLog.append(el("div", "mine", text));
   talkLog.scrollTop = talkLog.scrollHeight;
   callState("Koharu berpikir…");
   status(call ? "" : record ? "Mendengarkan rekaman…" : "Koharu sedang menjawab…");
@@ -538,6 +707,7 @@ async function send(text, record, preview = false) {
         history,
         mood: $("style").value,
         language: $("language").value,
+        translate: $("translate").checked,
         signal: job.signal,
       });
       if (job.signal.aborted) return;
@@ -551,7 +721,7 @@ async function send(text, record, preview = false) {
       const signal = AbortSignal.any([job.signal, AbortSignal.timeout(38000)]);
       if (record && history.length > 48) {
         const voice = await fetch("/api/talk", {
-          ...post({ action: "transcribe", ...record }),
+          ...post({ action: "transcribe", ...record, language: $("language").value }),
           signal,
         });
         const transcript = await voice.json();
@@ -570,6 +740,7 @@ async function send(text, record, preview = false) {
           history: selectedHistory,
           mood: $("style").value,
           language: $("language").value,
+          translate: $("translate").checked,
           remember: $("remember").checked,
         }),
         signal,
@@ -590,16 +761,29 @@ async function send(text, record, preview = false) {
     status("");
     add(answer);
     if (answer.clip) pick(answer.clip - 1, answer.language);
+    else if ($("language").value === "auto" && selectedLang !== answer.language)
+      pick(selected, answer.language);
     callState("Mendengarkan…");
     if (call || $("autoPlay").checked) play(answer);
   } catch (e) {
     if (job.signal.aborted) return;
+    if (
+      text &&
+      !record &&
+      config.live &&
+      !["KEY", "DENIED", "BLOCKED", "LOCKED"].includes(e.message)
+    ) {
+      retryText = text;
+      $("retry").hidden = false;
+    }
     if (call) {
       if (e.message === "LENGTH") {
         callState("Mendengarkan…");
         return;
       }
-      stopMic(true);
+      if (["FORMAT", "REPEAT", "REQUEST", "AUDIO", "GROQ"].includes(e.message))
+        callState("Mendengarkan…");
+      else stopMic(true);
     }
     if (personal && ["KEY", "DENIED"].includes(e.message)) $("lock").click();
     if (personal && !relayed && (e.name === "TypeError" || e.name === "TimeoutError")) {
@@ -622,6 +806,9 @@ async function send(text, record, preview = false) {
     if (pending === job) pending = null;
   }
 }
+$("retry").onclick = () => {
+  if (retryText && config.live) send(retryText, undefined, false, true);
+};
 $("talk").onsubmit = (e) => {
   e.preventDefault();
   const t = input.value.trim();
@@ -728,7 +915,7 @@ $("micBtn").onclick = () => {
   $("micInfo").textContent =
     "Koharu mendengarkan sampai kamu menekan Akhiri, berpindah tab, atau setelah 15 menit. Ucapan dikirim " +
     (personal && !relayed ? "langsung ke Groq" : "ke Groq lewat server Koharu") +
-    " saat kamu berhenti bicara, maksimal 20 detik per giliran. Balasan memakai suara perangkat. Gunakan headset agar kamu bisa menyela.";
+    " saat kamu berhenti bicara, maksimal 20 detik per giliran. Gunakan headset agar kamu bisa menyela.";
   $("consent").showModal();
 };
 $("agree").onclick = () => {
@@ -746,10 +933,23 @@ window.addEventListener("pagehide", () => {
   stop();
 });
 window.speechSynthesis?.getVoices();
+if (new URLSearchParams(location.search).get("lang") === "id") {
+  $("language").value = "id";
+  for (const button of document.querySelectorAll("[data-lang]"))
+    button.setAttribute("aria-pressed", String(button.dataset.lang === "id"));
+}
 pick(0);
 add(greetings[selectedLang][0]);
 update();
 function startVoiceLink() {
+  if (
+    location.hash === "#nina" &&
+    !recording &&
+    !document.querySelector("dialog[open]")
+  ) {
+    $("tone").click();
+    return;
+  }
   if (location.hash === "#voice" && !recording && !document.querySelector("dialog[open]"))
     $("micBtn").click();
 }

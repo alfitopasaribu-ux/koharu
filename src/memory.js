@@ -1,6 +1,13 @@
 import { neon } from "@neondatabase/serverless";
 import { queryKeys, turnKeys } from "../public/context.js";
 
+// Keep the full live reply and only shorten the optional, bounded Neon copy.
+export function storedReply(text) {
+  const chars = Array.from(text);
+  return chars.length <= 450
+    ? text
+    : chars.slice(0, 300).join("") + " … " + chars.slice(-147).join("");
+}
 export function makeMemory(url = process.env.DATABASE_URL) {
   const db = url && neon(url);
   return {
@@ -32,7 +39,8 @@ export function makeMemory(url = process.env.DATABASE_URL) {
     },
     async save(scope, turn) {
       if (!db) return;
-      const { said, reply, kind } = turn;
+      const { said, kind } = turn;
+      const reply = storedReply(turn.reply);
       const keys = turnKeys(turn);
       await db.transaction([
         db`INSERT INTO koharu.memory(scope,said,reply,keywords,kind)
@@ -48,9 +56,11 @@ export function makeMemory(url = process.env.DATABASE_URL) {
 
 // Active session takes precedence when a database row is also in RAM.
 export function mergeHistory(saved, session) {
-  const local = new Set(session.map((t) => JSON.stringify([t.said, t.reply])));
+  const local = new Set(
+    session.map((t) => JSON.stringify([t.said, storedReply(t.reply)])),
+  );
   return [
-    ...saved.filter((t) => !local.has(JSON.stringify([t.said, t.reply]))),
+    ...saved.filter((t) => !local.has(JSON.stringify([t.said, storedReply(t.reply)]))),
     ...session,
   ];
 }

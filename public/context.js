@@ -99,7 +99,7 @@ export function validHistory(value) {
         t.said.trim() &&
         t.reply.trim() &&
         t.said.length <= 600 &&
-        t.reply.length <= 450,
+        t.reply.length <= 4000,
     )
     .map((t) => ({
       said: t.said,
@@ -118,7 +118,7 @@ export function selectContext(history, text) {
     );
   const recent = [];
   let i = history.length - 1,
-    budget = 3900;
+    budget = Math.max(3900, history.length ? cost(history.at(-1)) : 0);
   for (; i >= 0 && cost(history[i]) <= budget && recent.length < 30; i--) {
     recent.unshift(history[i]);
     budget -= cost(history[i]);
